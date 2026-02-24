@@ -149,12 +149,8 @@ async function fetchHttpJson<T>(
   try {
     const res = await retryHttpAsync(() => fetch(url, { ...init, signal: ctrl.signal }), {
       label: "browser-fetch-http-json",
-      createError: async (res) => {
-        const text = await res.text().catch(() => "");
-        throw new BrowserServiceError(text || `HTTP ${res.status}`);
-      },
     });
-    return await res.json();
+    return (await res.json()) as T;
   } finally {
     clearTimeout(t);
     if (upstreamSignal && upstreamAbortListener) {
@@ -261,3 +257,4 @@ export async function fetchBrowserJson<T>(
 export const __test = {
   withLoopbackBrowserAuth: withLoopbackBrowserAuthImpl,
 };
+

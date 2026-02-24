@@ -81,7 +81,12 @@ export async function writeUrlToFile(filePath: string, url: string) {
 
   const res = await retryHttpAsync(() => fetch(url), {
     label: "camera-url-download",
-    initialUrl: url,
+    onResponse: async (r) => {
+      if (!r.ok) {
+        throw new Error(`failed to download ${url}: ${r.status} ${r.statusText}`);
+      }
+      return r;
+    },
   });
 
   const contentLengthRaw = res.headers.get("content-length");

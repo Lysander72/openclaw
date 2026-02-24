@@ -580,11 +580,9 @@ export async function elevenLabsTTS(params: {
           }),
           signal: controller.signal,
         }),
-      {
-        initialUrl: url.toString(),
-        label: "elevenlabs-tts",
-      },
+      { label: "elevenlabs-tts" },
     );
+
     return Buffer.from(await res.arrayBuffer());
   } finally {
     clearTimeout(timeout);
@@ -612,10 +610,9 @@ export async function openaiTTS(params: {
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const url = `${getOpenAITtsBaseUrl()}/audio/speech`;
     const response = await retryHttpAsync(
       () =>
-        fetch(url, {
+        fetch(`${getOpenAITtsBaseUrl()}/audio/speech`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${apiKey}`,
@@ -629,7 +626,7 @@ export async function openaiTTS(params: {
           }),
           signal: controller.signal,
         }),
-      { initialUrl: url, label: "openai-tts" },
+      { label: "openai-tts" },
     );
 
     return Buffer.from(await response.arrayBuffer());

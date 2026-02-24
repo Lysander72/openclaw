@@ -11,10 +11,14 @@ export class HTTPError extends Error {
     this.status = status;
   }
 
-  static async fromResponse(label: string, res: Response): Promise<HTTPError> {
+  private static async createMessage(label: string, res: Response): Promise<string> {
     const text = await res.text().catch(() => "");
     const statusMsg = `${label}: HTTP ${res.status} ${res.statusText}`;
-    const message = text ? `${statusMsg}: ${text}` : statusMsg;
+    return text ? `${statusMsg}: ${text}` : statusMsg;
+  }
+
+  static async fromResponse(label: string, res: Response): Promise<HTTPError> {
+    const message = await HTTPError.createMessage(label, res);
     return new HTTPError(message, res.status);
   }
 }
@@ -89,7 +93,7 @@ export async function retryHttpAsync(
     onResponse: responseValidator = onResponse(options.label),
     ...retryOptions
   } = options;
-  const response = await retryAsync(() => fn().then(responseValidator), {
+  return await retryAsync(() => fn().then(responseValidator), {
     ...retryOptions,
     shouldRetry: (err) => isHttpRetryable(err),
     onRetry: (info) => onRetry(logger, info),

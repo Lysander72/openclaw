@@ -52,7 +52,6 @@ async function waitForSandboxCdp(params: { cdpPort: number; timeoutMs: number })
       try {
         await retryHttpAsync(() => fetch(url, { signal: ctrl.signal }), {
           label: "sandbox-cdp-wait",
-          initialUrl: url,
         });
         return true;
       } finally {
