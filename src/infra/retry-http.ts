@@ -94,7 +94,6 @@ export async function retryHttpAsync(
     shouldRetry: (err) => isHttpRetryable(err),
     onRetry: (info) => onRetry(logger, info),
   });
-  return response;
 }
 
 export function onRetry(logger: RetryLogger, info: RetryInfo) {
