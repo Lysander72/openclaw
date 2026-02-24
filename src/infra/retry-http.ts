@@ -12,9 +12,11 @@ export class HTTPError extends Error {
   }
 
   private static async createMessage(label: string, res: Response): Promise<string> {
-    const text = await res.text().catch(() => "");
-    const statusMsg = `${label}: HTTP ${res.status} ${res.statusText}`;
-    return text ? `${statusMsg}: ${text}` : statusMsg;
+    const text = await res
+      .text()
+      .then((v) => `: ${v}`)
+      .catch(() => "");
+    return `${label}: HTTP ${res.status} ${res.statusText}${text}`;
   }
 
   static async fromResponse(label: string, res: Response): Promise<HTTPError> {
