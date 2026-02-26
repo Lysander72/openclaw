@@ -70,7 +70,7 @@ describe("retryHttpAsync", () => {
     expect(mockRetry).toHaveBeenCalledTimes(2);
   });
 
-  it("retries on retryable HTTP status codes (429, 500, etc)", async () => {
+  it("retries on retryable HTTP status codes and succeeds on retry", async () => {
     const mockRetry = vi
       .fn()
       .mockResolvedValueOnce(new MockResponse({ ok: false, status: 429 }))
@@ -91,7 +91,7 @@ describe("retryHttpAsync", () => {
   });
 
   it("does not retry on non-retryable errors", async () => {
-    const mockRetry = vi.fn().mockRejectedValue(new Error("EACCES"));
+    const mockRetry = vi.fn().mockRejectedValue(new Error("ENOTCONN"));
     const logger = vi.fn();
     const options = {
       label: "test",
@@ -102,7 +102,7 @@ describe("retryHttpAsync", () => {
       shouldRetry: isHttpRetryable,
     } as const;
 
-    await expect(retryHttpAsync(mockRetry, options)).rejects.toThrow("EACCES");
+    await expect(retryHttpAsync(mockRetry, options)).rejects.toThrow("ENOTCONN");
     expect(mockRetry).toHaveBeenCalledTimes(1);
   });
 

@@ -54,7 +54,9 @@ async function requestDeviceCode(params: { scope: string }): Promise<DeviceCodeR
         },
         body,
       }),
-    { label: "github-copilot-device-code" },
+    {
+      label: "github-copilot-device-code",
+    },
   );
 
   const json = parseJsonResponse<DeviceCodeResponse>(await res.json());
@@ -87,7 +89,7 @@ async function pollForAccessToken(params: {
           },
           body: bodyBase,
         }),
-      { label: "github-copilot-access-token" },
+      { initialUrl: ACCESS_TOKEN_URL, label: "github-copilot-access-token" },
     );
 
     const json = parseJsonResponse<DeviceTokenResponse>(await res.json());

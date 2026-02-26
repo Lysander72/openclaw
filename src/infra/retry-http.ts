@@ -31,6 +31,7 @@ type ResponseValidator = (res: Response) => Promise<Response>;
 
 export type RetryHttpOptions = RetryOptions & {
   label: string;
+  initialUrl?: string;
   logger?: RetryLogger;
   onResponse?: ResponseValidator;
 };
@@ -86,16 +87,16 @@ export function isHttpRetryable(err: unknown): boolean {
   return false;
 }
 
-export async function retryHttpAsync(
+export async function retryHttpAsync<T>(
   fn: () => Promise<Response>,
   options: RetryHttpOptions,
 ): Promise<Response> {
   const {
     logger = console.warn,
-    onResponse: responseValidator = onResponse(options.label),
+    onResponse: validate = onResponse(options),
     ...retryOptions
   } = options;
-  return await retryAsync(() => fn().then(responseValidator), {
+  return await retryAsync(() => fn().then(validate), {
     ...retryOptions,
     shouldRetry: (err) => isHttpRetryable(err),
     onRetry: (info) => onRetry(logger, info),
@@ -108,7 +109,8 @@ export function onRetry(logger: RetryLogger, info: RetryInfo) {
   logger(`${labelPart}Retry ${info.attempt}/${info.maxAttempts} failed: ${errMsg}`);
 }
 
-export function onResponse(label: string): ResponseValidator {
+function onResponse(options: RetryHttpOptions): ResponseValidator {
+  const { label } = options;
   return async (res: Response) => {
     if (!res.ok) {
       throw await HTTPError.fromResponse(label, res);
