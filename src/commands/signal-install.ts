@@ -219,7 +219,7 @@ async function installSignalCliFromRelease(runtime: RuntimeEnv): Promise<SignalI
   const apiUrl = "https://api.github.com/repos/AsamK/signal-cli/releases/latest";
   let payload: ReleaseResponse;
   try {
-    payload = await retryHttpAsync(
+    const res = await retryHttpAsync(
       () =>
         fetch(apiUrl, {
           headers: {
@@ -229,9 +229,9 @@ async function installSignalCliFromRelease(runtime: RuntimeEnv): Promise<SignalI
         }),
       {
         label: "signal-cli-release-fetch",
-        transformResponse: async (res) => await res.json(),
       },
     );
+    payload = await res.json();
   } catch (err) {
     const retryErr = err as { status?: number };
     const status = retryErr.status ?? "unknown";

@@ -49,19 +49,6 @@ describe("retryHttpAsync", () => {
     await expect(retryHttpAsync(mockRetry, options)).rejects.toThrow("HTTP 500");
   });
 
-  it("applies transformResponse after validation", async () => {
-    const mockRetry = vi.fn().mockResolvedValue(new MockResponse({ ok: true, status: 200 }));
-    const transform = vi.fn().mockReturnValue({ transformed: true });
-    const options = {
-      label: "test",
-      transformResponse: transform,
-    } as const;
-
-    const result = await retryHttpAsync(mockRetry, options);
-    expect(result).toEqual({ transformed: true });
-    expect(transform).toHaveBeenCalledWith(expect.any(MockResponse));
-  });
-
   it("retries on retryable network errors", async () => {
     const mockRetry = vi
       .fn()
@@ -99,7 +86,7 @@ describe("retryHttpAsync", () => {
 
     const result = await retryHttpAsync(mockRetry, options);
     expect(result).toBeInstanceOf(MockResponse);
-    expect(result!.status).toBe(200);
+    expect(result.status).toBe(200);
     expect(mockRetry).toHaveBeenCalledTimes(2);
   });
 
