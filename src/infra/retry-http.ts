@@ -70,7 +70,19 @@ export function isHttpRetryable(err: unknown): boolean {
   return false;
 }
 
-export async function retryHttpAsync<T = Response>(
+// Overloads:
+// 1) Without transformResponse -> returns Response
+export async function retryHttpAsync(
+  fn: () => Promise<Response>,
+  options: RetryHttpOptions<Response>,
+): Promise<Response>;
+// 2) With transformResponse -> returns T
+export async function retryHttpAsync<T>(
+  fn: () => Promise<Response>,
+  options: RetryHttpOptions<T> & { transformResponse: ResponseTransformer<T> },
+): Promise<T>;
+// Implementation
+export async function retryHttpAsync<T>(
   fn: () => Promise<Response>,
   options: RetryHttpOptions<T>,
 ): Promise<T> {
@@ -80,15 +92,16 @@ export async function retryHttpAsync<T = Response>(
     transformResponse,
     ...retryOptions
   } = options;
-  const result: Response = await retryAsync(() => fn().then(validate), {
+  const res: Response = await retryAsync(() => fn().then(validate), {
     ...retryOptions,
     shouldRetry: (err) => isHttpRetryable(err),
     onRetry: (info) => onRetry(logger, info),
   });
   if (transformResponse) {
-    return await transformResponse(result);
+    return await transformResponse(res);
   }
-  return result as unknown as T;
+  // No transform: only reachable when T = Response (by overload contract)
+  return res as unknown as T;
 }
 
 export function promisedResponse(res: Response): Promise<Response> {
