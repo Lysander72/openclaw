@@ -40,7 +40,12 @@ import {
   HUGGINGFACE_MODEL_CATALOG,
   buildHuggingfaceModelDefinition,
 } from "./huggingface-models.js";
-import { resolveAwsSdkEnvVarName, resolveEnvApiKey } from "./model-auth.js";
+import {
+  KEYLESS_LOCAL_PLACEHOLDER,
+  KEYLESS_LOCAL_PROVIDERS,
+  resolveAwsSdkEnvVarName,
+  resolveEnvApiKey,
+} from "./model-auth.js";
 import { OLLAMA_NATIVE_BASE_URL } from "./ollama-stream.js";
 import {
   buildSyntheticModelDefinition,
@@ -460,7 +465,12 @@ export function normalizeProviders(params: {
     const hasModels =
       Array.isArray(normalizedProvider.models) && normalizedProvider.models.length > 0;
     const normalizedApiKey = normalizeOptionalSecretInput(normalizedProvider.apiKey);
-    const hasConfiguredApiKey = Boolean(normalizedApiKey || normalizedProvider.apiKey);
+    // Treat the keyless placeholder as unconfigured so env vars / auth profiles
+    // can override it on subsequent startups.
+    const isPlaceholderOnly =
+      KEYLESS_LOCAL_PROVIDERS.has(normalizedKey) && normalizedApiKey === KEYLESS_LOCAL_PLACEHOLDER;
+    const hasConfiguredApiKey =
+      !isPlaceholderOnly && Boolean(normalizedApiKey || normalizedProvider.apiKey);
     if (hasModels && !hasConfiguredApiKey) {
       const authMode =
         normalizedProvider.auth ?? (normalizedKey === "amazon-bedrock" ? "aws-sdk" : undefined);
@@ -480,6 +490,19 @@ export function normalizeProviders(params: {
           normalizedProvider = { ...normalizedProvider, apiKey };
         }
       }
+    }
+
+    // Keyless local providers (ollama, vllm) don't need real auth — inject a
+    // placeholder so the pi SDK's ModelRegistry accepts the provider config.
+    // Check for SecretRef objects (non-string truthy values) before normalizing.
+    const hasSecretRef =
+      normalizedProvider.apiKey != null && typeof normalizedProvider.apiKey !== "string";
+    const currentApiKey = hasSecretRef
+      ? "secret-ref"
+      : normalizeOptionalSecretInput(normalizedProvider.apiKey);
+    if (!currentApiKey?.trim() && KEYLESS_LOCAL_PROVIDERS.has(normalizedKey)) {
+      mutated = true;
+      normalizedProvider = { ...normalizedProvider, apiKey: KEYLESS_LOCAL_PLACEHOLDER };
     }
 
     if (normalizedKey === "google") {
@@ -959,15 +982,20 @@ export async function resolveImplicitProviders(params: {
     break;
   }
 
-  // Ollama provider - only add if explicitly configured.
-  // Use the user's configured baseUrl (from explicit providers) for model
-  // discovery so that remote / non-default Ollama instances are reachable.
+  // Ollama provider — inject when the user has an env key, auth profile, or
+  // explicit provider config.  Ollama's HTTP API works without auth, so we
+  // fall back to a placeholder key when none is found (the pi SDK requires a
+  // truthy apiKey to register custom models).
   const ollamaKey =
     resolveEnvApiKeyVarName("ollama") ??
     resolveApiKeyFromProfiles({ provider: "ollama", store: authStore });
-  if (ollamaKey) {
-    const ollamaBaseUrl = params.explicitProviders?.ollama?.baseUrl;
-    providers.ollama = { ...(await buildOllamaProvider(ollamaBaseUrl)), apiKey: ollamaKey };
+  const ollamaExplicit = params.explicitProviders?.ollama;
+  if (ollamaKey || ollamaExplicit) {
+    const ollamaBaseUrl = ollamaExplicit?.baseUrl;
+    providers.ollama = {
+      ...(await buildOllamaProvider(ollamaBaseUrl)),
+      apiKey: ollamaKey ?? ollamaExplicit?.apiKey ?? KEYLESS_LOCAL_PLACEHOLDER,
+    };
   }
 
   // vLLM provider - OpenAI-compatible local server (opt-in via env/profile).
