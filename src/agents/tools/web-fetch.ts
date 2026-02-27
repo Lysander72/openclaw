@@ -405,9 +405,11 @@ export async function fetchFirecrawlContent(params: {
 
   if (!res.ok || payload?.success === false) {
     const detail = payload?.error ?? "";
-    throw new Error(
+    const err = new Error(
       `Firecrawl fetch failed (${res.status}): ${wrapWebContent(detail || res.statusText, "web_fetch")}`.trim(),
     );
+    (err as { status?: number }).status = res.status;
+    throw err;
   }
 
   const data = payload?.data ?? {};
