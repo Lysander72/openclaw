@@ -2,7 +2,7 @@ import { StatusCodes } from "http-status-codes";
 import type { RetryInfo, RetryOptions } from "./retry.js";
 import { retryAsync } from "./retry.js";
 
-export class HTTPError extends Error {
+class HTTPError extends Error {
   readonly status: number;
 
   private constructor(message: string, status: number) {
@@ -87,7 +87,7 @@ export function isHttpRetryable(err: unknown): boolean {
   return false;
 }
 
-export async function retryHttpAsync<T>(
+export async function retryHttpAsync(
   fn: () => Promise<Response>,
   options: RetryHttpOptions,
 ): Promise<Response> {

@@ -147,11 +147,10 @@ async function fetchHttpJson<T>(
 
   const t = setTimeout(() => ctrl.abort(new Error("timed out")), timeoutMs);
   try {
-    const result = await retryHttpAsync(() => fetch(url, { ...init, signal: ctrl.signal }), {
+    const res = await retryHttpAsync(() => fetch(url, { ...init, signal: ctrl.signal }), {
       label: "browser-fetch-http-json",
-      transformResponse: async (res) => await res.json(),
     });
-    return result;
+    return await res.json();
   } finally {
     clearTimeout(t);
     if (upstreamSignal && upstreamAbortListener) {
