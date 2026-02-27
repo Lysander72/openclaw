@@ -89,18 +89,10 @@ export async function fetchWithSlackAuth(url: string, token: string): Promise<Re
   const parsed = assertSlackFileUrl(url);
 
   // Initial request with auth and manual redirect handling
-  const initialRes = await retryHttpAsync(
-    () =>
-      fetch(parsed.href, {
-        headers: { Authorization: `Bearer ${token}` },
-        redirect: "manual",
-      }),
-    {
-      initialUrl: parsed.href,
-      label: "slack-auth-initial",
-      onResponse: (r) => Promise.resolve(r), // Don't throw on non-2xx
-    },
-  );
+  const initialRes = await fetch(parsed.href, {
+    headers: { Authorization: `Bearer ${token}` },
+    redirect: "manual",
+  });
 
   // If not a redirect, return the response directly
   if (initialRes.status < 300 || initialRes.status >= 400) {
