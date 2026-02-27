@@ -1,5 +1,5 @@
 import { StatusCodes } from "http-status-codes";
-import type { RetryInfo, RetryOptions } from "./retry.js";
+import type { RetryInfo, RetryOptions, RetryPredicate } from "./retry.js";
 import { retryAsync } from "./retry.js";
 
 class HTTPError extends Error {
@@ -11,29 +11,34 @@ class HTTPError extends Error {
     this.status = status;
   }
 
-  private static async createMessage(label: string, res: Response): Promise<string> {
+  private static async createMessage(res: Response, label?: string): Promise<string> {
+    const labelPart = label ? `[${label}]: ` : "";
     const text = await res
       .text()
       .then((v) => `: ${v}`)
       .catch(() => "");
-    return `${label}: HTTP ${res.status} ${res.statusText}${text}`;
+    return `${labelPart}HTTP ${res.status} ${res.statusText}${text}`;
   }
 
-  static async fromResponse(label: string, res: Response): Promise<HTTPError> {
-    const message = await HTTPError.createMessage(label, res);
+  static async fromResponse(res: Response, label?: string): Promise<HTTPError> {
+    const message = await HTTPError.createMessage(res, label);
     return new HTTPError(message, res.status);
   }
 }
 
 export type RetryLogger = (msg: string) => void;
 
-type ResponseValidator = (res: Response) => Promise<Response>;
+export type ResponseValidator = (res: Response) => Promise<Response>;
 
-export type RetryHttpOptions = RetryOptions & {
-  label: string;
-  initialUrl?: string;
+export type ErrorFactory = (res: Response) => Promise<Error>;
+
+export type ResponseTransformer<T> = (res: Response) => Promise<T>;
+
+export type RetryHttpOptions<T = Response> = RetryOptions & {
   logger?: RetryLogger;
   onResponse?: ResponseValidator;
+  createError?: ErrorFactory;
+  transformResponse?: ResponseTransformer<T>;
 };
 
 // HTTP status codes that are safe to retry
@@ -58,6 +63,46 @@ const RETRYABLE_NETWORK_ERROR_CODES = new Set([
   "ENOTCONN",
 ]);
 
+export function isHttpRetryable(err: unknown): boolean {
+  if (err instanceof TypeError) {
+    return true;
+  }
+  if (isRetryableNetworkError(err)) {
+    return true;
+  }
+  if (isRetryableHttpStatusError(err)) {
+    return true;
+  }
+  return false;
+}
+
+export async function retryHttpAsync<T = Response>(
+  fn: () => Promise<Response>,
+  options: RetryHttpOptions<T>,
+): Promise<T> {
+  const {
+    logger = console.warn,
+    createError = createErrorFactory(options.label),
+    onResponse: validate = theOnResponse(createError),
+    transformResponse: transform = async (res: Response) => res as unknown as T,
+    ...retryOptions
+  } = options;
+
+  const response = await retryAsync(() => fn().then(validate), {
+    ...retryOptions,
+    shouldRetry: options.shouldRetry ?? shouldRetry(options.attempts),
+    onRetry: options.onRetry ?? ((info) => onRetry(logger, info)),
+  });
+
+  return transform(response);
+}
+
+export function onRetry(logger: RetryLogger, info: RetryInfo) {
+  const errMsg = info.err instanceof Error ? info.err.message : String(info.err);
+  const labelPart = info.label ? `[${info.label}] ` : "";
+  logger(`${labelPart}Retry ${info.attempt}/${info.maxAttempts} failed: ${errMsg}`);
+}
+
 function hasRetryableErrorCode(err: unknown, codeProp: string, codes: Set<unknown>): boolean {
   if (typeof err === "object" && err !== null && codeProp in err) {
     const code = (err as Record<string, unknown>)[codeProp];
@@ -74,46 +119,23 @@ function isRetryableHttpStatusError(err: unknown): boolean {
   return hasRetryableErrorCode(err, "status", RETRYABLE_STATUS_CODES);
 }
 
-export function isHttpRetryable(err: unknown): boolean {
-  if (err instanceof TypeError) {
-    return true;
-  }
-  if (isRetryableNetworkError(err)) {
-    return true;
-  }
-  if (isRetryableHttpStatusError(err)) {
-    return true;
-  }
-  return false;
+function shouldRetry(attempts?: number): RetryPredicate {
+  const maxAttempts = attemptsOrElse(attempts);
+  return (err, attempt) => attempt <= maxAttempts && isHttpRetryable(err);
 }
 
-export async function retryHttpAsync(
-  fn: () => Promise<Response>,
-  options: RetryHttpOptions,
-): Promise<Response> {
-  const {
-    logger = console.warn,
-    onResponse: validate = onResponse(options),
-    ...retryOptions
-  } = options;
-  return await retryAsync(() => fn().then(validate), {
-    ...retryOptions,
-    shouldRetry: (err) => isHttpRetryable(err),
-    onRetry: (info) => onRetry(logger, info),
-  });
+function attemptsOrElse(attempts?: number, defaultAttempts: number = 3) {
+  return typeof attempts === "number" && attempts > 0 ? attempts : defaultAttempts;
 }
 
-export function onRetry(logger: RetryLogger, info: RetryInfo) {
-  const errMsg = info.err instanceof Error ? info.err.message : String(info.err);
-  const labelPart = info.label ? `[${info.label}] ` : "";
-  logger(`${labelPart}Retry ${info.attempt}/${info.maxAttempts} failed: ${errMsg}`);
+function createErrorFactory(label?: string): ErrorFactory {
+  return async (res: Response) => await HTTPError.fromResponse(res, label);
 }
 
-function onResponse(options: RetryHttpOptions): ResponseValidator {
-  const { label } = options;
+function theOnResponse(createError: ErrorFactory): ResponseValidator {
   return async (res: Response) => {
     if (!res.ok) {
-      throw await HTTPError.fromResponse(label, res);
+      throw await createError(res);
     }
     return res;
   };

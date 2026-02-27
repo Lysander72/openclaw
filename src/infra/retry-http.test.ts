@@ -135,6 +135,123 @@ describe("retryHttpAsync", () => {
     await retryHttpAsync(mockRetry, options);
     expect(mockRetry).toHaveBeenCalledTimes(1);
   });
+
+  it("calls logger on retry", async () => {
+    const mockRetry = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("fail"))
+      .mockResolvedValue(new MockResponse({ ok: true }));
+    const logger = vi.fn();
+    const options = {
+      label: "test",
+      attempts: 2,
+      minDelayMs: 0,
+      maxDelayMs: 1,
+      logger,
+    } as const;
+
+    await retryHttpAsync(mockRetry, options);
+    expect(logger).toHaveBeenCalledWith(expect.stringMatching(/Retry 1\/2 failed/));
+  });
+
+  it("applies transformResponse to convert Response to body", async () => {
+    const mockRetry = vi.fn().mockResolvedValue(new MockResponse({ status: 200, body: "hello" }));
+    const options = {
+      label: "test",
+      transformResponse: async (res: Response) => res.body,
+    } as const;
+
+    const result = await retryHttpAsync(mockRetry, options);
+    expect(result).toBe("hello");
+  });
+
+  it("uses custom createError", async () => {
+    const mockRetry = vi.fn().mockResolvedValue(new MockResponse({ ok: false, status: 500 }));
+    const options = {
+      label: "test",
+      createError: async (res: Response) => new Error(`Custom ${res.status}`),
+    } as const;
+
+    await expect(retryHttpAsync(mockRetry, options)).rejects.toThrow("Custom 500");
+  });
+
+  it("does not retry on non-retryable HTTP status (400)", async () => {
+    const mockRetry = vi.fn().mockResolvedValue(new MockResponse({ ok: false, status: 400 }));
+    const options = {
+      label: "test",
+      attempts: 3,
+      minDelayMs: 0,
+      maxDelayMs: 1,
+      shouldRetry: isHttpRetryable,
+    } as const;
+
+    await expect(retryHttpAsync(mockRetry, options)).rejects.toThrow("HTTP 400");
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("respects custom shouldRetry returning false", async () => {
+    const mockRetry = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new TypeError("fail"), { code: "ECONNRESET" }))
+      .mockResolvedValue(new MockResponse({ ok: true }));
+    const options = {
+      label: "test",
+      attempts: 2,
+      shouldRetry: () => false,
+      minDelayMs: 0,
+      maxDelayMs: 1,
+    } as const;
+
+    await expect(retryHttpAsync(mockRetry, options)).rejects.toThrow("fail");
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses retryAfterMs if provided", async () => {
+    const mockRetry = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error("rate-limit"), { status: 429 }))
+      .mockResolvedValue(new MockResponse({ ok: true }));
+    const options = {
+      label: "test",
+      attempts: 2,
+      minDelayMs: 1,
+      maxDelayMs: 100,
+      retryAfterMs: (err: unknown) =>
+        err instanceof Error && err.message === "rate-limit" ? 50 : undefined,
+    } as const;
+
+    const start = Date.now();
+    await retryHttpAsync(mockRetry, options);
+    const elapsed = Date.now() - start;
+    // With retryAfterMs returning 50, we expect roughly 50ms delay + call overhead
+    expect(elapsed).toBeGreaterThanOrEqual(45);
+    expect(mockRetry).toHaveBeenCalledTimes(2);
+  });
+
+  it("calls onRetry callback with correct info", async () => {
+    const mockRetry = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("bad"))
+      .mockResolvedValue(new MockResponse({ ok: true }));
+    const onRetry = vi.fn();
+    const options = {
+      label: "api",
+      attempts: 2,
+      minDelayMs: 0,
+      maxDelayMs: 1,
+      onRetry,
+    } as const;
+
+    await retryHttpAsync(mockRetry, options);
+    expect(onRetry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attempt: 1,
+        maxAttempts: 2,
+        err: expect.any(TypeError),
+        label: "api",
+      }),
+    );
+  });
 });
 
 describe("isHttpRetryable", () => {
