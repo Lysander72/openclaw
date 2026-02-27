@@ -70,7 +70,7 @@ export function isHttpRetryable(err: unknown): boolean {
   return false;
 }
 
-export async function retryHttpAsync<T>(
+export async function retryHttpAsync<T = Response>(
   fn: () => Promise<Response>,
   options: RetryHttpOptions<T>,
 ): Promise<T> {
@@ -97,7 +97,7 @@ function onRetry(logger: RetryLogger, info: RetryInfo) {
   logger(`${labelPart}Retry ${info.attempt}/${info.maxAttempts} failed: ${errMsg}`);
 }
 
-function onResponse(options: RetryHttpOptions<unknown>): ResponseValidator {
+function onResponse<T>(options: RetryHttpOptions<T>): ResponseValidator {
   const { createError = defaultCreateError } = options;
   return async (res: Response) => {
     if (!res.ok) {
@@ -107,19 +107,20 @@ function onResponse(options: RetryHttpOptions<unknown>): ResponseValidator {
   };
 }
 
-async function defaultCreateError(
-  res: Response,
-  options: RetryHttpOptions<unknown>,
-): Promise<Error> {
+async function defaultCreateError<T>(res: Response, options: RetryHttpOptions<T>): Promise<Error> {
   const { initialUrl, label } = options;
   const initialUrlPart = initialUrl ? `${initialUrl} ` : "";
-  const textPart = await res
-    .text()
-    .then((text) => `: ${text}`)
-    .catch(() => "");
+  const textPart = await textOrElse(res, () => "");
   const err = new Error(
     `${label}: HTTP ${initialUrlPart}${res.status} ${res.statusText}${textPart}`,
   );
   (err as Error & { status?: number }).status = res.status;
   return err;
+}
+
+async function textOrElse(res: Response, fallbackSupplier: () => string): Promise<string> {
+  return await res
+    .text()
+    .catch(fallbackSupplier)
+    .then((text) => (text ? text : fallbackSupplier()));
 }
