@@ -77,14 +77,18 @@ export async function retryHttpAsync<T = Response>(
   const {
     logger = console.warn,
     onResponse: validate = onResponse(options),
-    transformResponse: transform = promisedResponse,
+    transformResponse,
     ...retryOptions
   } = options;
-  return retryAsync(() => fn().then(validate), {
+  const result: Response = await retryAsync(() => fn().then(validate), {
     ...retryOptions,
     shouldRetry: (err) => isHttpRetryable(err),
     onRetry: (info) => onRetry(logger, info),
-  }).then(transform);
+  });
+  if (transformResponse) {
+    return await transformResponse(result);
+  }
+  return result as unknown as T;
 }
 
 export function promisedResponse(res: Response): Promise<Response> {
