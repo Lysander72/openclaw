@@ -149,11 +149,11 @@ async function fetchHttpJson<T>(
   try {
     return await retryHttpAsync(() => fetch(url, { ...init, signal: ctrl.signal }), {
       label: "browser-fetch-http-json",
+      transformResponse: async (res) => await res.json(),
       createError: async (res) => {
         const text = await res.text().catch(() => "");
         throw new BrowserServiceError(text || `HTTP ${res.status}`);
       },
-      transformResponse: async (res) => await res.json(),
     });
   } finally {
     clearTimeout(t);
