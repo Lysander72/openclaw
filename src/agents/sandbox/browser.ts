@@ -50,11 +50,11 @@ async function waitForSandboxCdp(params: { cdpPort: number; timeoutMs: number })
       const ctrl = new AbortController();
       const t = setTimeout(ctrl.abort.bind(ctrl), 1000);
       try {
-        return await retryHttpAsync(() => fetch(url, { signal: ctrl.signal }), {
+        await retryHttpAsync(() => fetch(url, { signal: ctrl.signal }), {
           label: "sandbox-cdp-wait",
           initialUrl: url,
-          transformResponse: async (_res) => true,
         });
+        return true;
       } finally {
         clearTimeout(t);
       }

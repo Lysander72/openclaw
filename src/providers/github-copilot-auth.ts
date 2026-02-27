@@ -44,7 +44,7 @@ async function requestDeviceCode(params: { scope: string }): Promise<DeviceCodeR
     scope: params.scope,
   });
 
-  const json = await retryHttpAsync(
+  const res = await retryHttpAsync(
     () =>
       fetch(DEVICE_CODE_URL, {
         method: "POST",
@@ -57,9 +57,9 @@ async function requestDeviceCode(params: { scope: string }): Promise<DeviceCodeR
     {
       initialUrl: DEVICE_CODE_URL,
       label: "github-copilot-device-code",
-      transformResponse: async (res) => parseJsonResponse<DeviceCodeResponse>(await res.json()),
     },
   );
+  const json = parseJsonResponse<DeviceCodeResponse>(await res.json());
 
   if (!json.device_code || !json.user_code || !json.verification_uri) {
     throw new Error("GitHub device code response missing fields");

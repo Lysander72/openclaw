@@ -555,7 +555,7 @@ export async function elevenLabsTTS(params: {
       url.searchParams.set("output_format", outputFormat);
     }
 
-    return await retryHttpAsync(
+    const res = await retryHttpAsync(
       () =>
         fetch(url.toString(), {
           method: "POST",
@@ -583,9 +583,9 @@ export async function elevenLabsTTS(params: {
       {
         initialUrl: url.toString(),
         label: "elevenlabs-tts",
-        transformResponse: async (res) => Buffer.from(await res.arrayBuffer()),
       },
     );
+    return Buffer.from(await res.arrayBuffer());
   } finally {
     clearTimeout(timeout);
   }
