@@ -76,7 +76,7 @@ export function isHttpRetryable(err: unknown): boolean {
   return false;
 }
 
-export async function retryHttpAsync<T = Response>(
+export async function retryHttpAsync<T>(
   fn: () => Promise<Response>,
   options: RetryHttpOptions<T>,
 ): Promise<T> {
@@ -87,14 +87,12 @@ export async function retryHttpAsync<T = Response>(
     transformResponse: transform = async (res: Response) => res as unknown as T,
     ...retryOptions
   } = options;
-
-  const response = await retryAsync(() => fn().then(validate), {
+  const res = await retryAsync(() => fn().then(validate), {
     ...retryOptions,
     shouldRetry: options.shouldRetry ?? shouldRetry(options.attempts),
     onRetry: options.onRetry ?? ((info) => onRetry(logger, info)),
   });
-
-  return transform(response);
+  return transform(res);
 }
 
 export function onRetry(logger: RetryLogger, info: RetryInfo) {
