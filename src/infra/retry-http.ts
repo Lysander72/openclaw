@@ -83,7 +83,7 @@ export async function retryHttpAsync<T = Response>(
   const {
     logger = console.warn,
     createError = createErrorFactory(options.label),
-    onResponse: validate = theOnResponse(createError),
+    onResponse: validate = onResponse(createError),
     transformResponse: transform = async (res: Response) => res as unknown as T,
     ...retryOptions
   } = options;
@@ -132,7 +132,7 @@ function createErrorFactory(label?: string): ErrorFactory {
   return async (res: Response) => await HTTPError.fromResponse(res, label);
 }
 
-function theOnResponse(createError: ErrorFactory): ResponseValidator {
+function onResponse(createError: ErrorFactory): ResponseValidator {
   return async (res: Response) => {
     if (!res.ok) {
       throw await createError(res);
