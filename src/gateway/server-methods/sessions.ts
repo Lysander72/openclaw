@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { getAcpSessionManager } from "../../acp/control-plane/manager.js";
+import { resolveDefaultAgentId } from "../../agents/agent-scope.js";
 import { clearBootstrapSnapshot } from "../../agents/bootstrap-cache.js";
+import { abortEmbeddedPiRun, waitForEmbeddedPiRunEnd } from "../../agents/pi-embedded.js";
 import { stopSubagentsForRequester } from "../../auto-reply/reply/abort.js";
 import { clearSessionQueues } from "../../auto-reply/reply/queue.js";
 import { loadConfig } from "../../config/config.js";
 import {
+  loadSessionStore,
   snapshotSessionOrigin,
   resolveMainSessionKey,
   type SessionEntry,
@@ -14,7 +17,12 @@ import {
 import { unbindThreadBindingsBySessionKey } from "../../discord/monitor/thread-bindings.js";
 import { logVerbose } from "../../globals.js";
 import { createInternalHookEvent, triggerInternalHook } from "../../hooks/internal-hooks.js";
-import { isSubagentSessionKey, parseAgentSessionKey } from "../../routing/session-key.js";
+import { getGlobalHookRunner } from "../../plugins/hook-runner-global.js";
+import {
+  isSubagentSessionKey,
+  normalizeAgentId,
+  parseAgentSessionKey,
+} from "../../routing/session-key.js";
 import {
   ErrorCodes,
   errorShape,
@@ -28,13 +36,21 @@ import {
 } from "../protocol/index.js";
 import {
   archiveFileOnDisk,
-  archiveSessionTranscriptsForSession,
+  archiveSessionTranscripts,
   listSessionsFromStore,
   loadCombinedSessionStoreForGateway,
   loadSessionEntry,
+  pruneLegacyStoreKeys,
   readSessionPreviewItemsFromTranscript,
+  resolveGatewaySessionStoreTarget,
+  resolveSessionModelRef,
+  resolveSessionTranscriptCandidates,
+  type SessionsPatchResult,
+  type SessionsPreviewEntry,
+  type SessionsPreviewResult,
 } from "../session-utils.js";
 import { applySessionsPatchToStore } from "../sessions-patch.js";
+import { resolveSessionKeyFromResolveParams } from "../sessions-resolve.js";
 import type { GatewayClient, GatewayRequestHandlers, RespondFn } from "./types.js";
 import { assertValidParams } from "./validation.js";
 
@@ -46,105 +62,372 @@ function requireSessionKey(key: unknown, respond: RespondFn): string | null {
         ? String(key)
         : typeof key === "bigint"
           ? String(key)
-          : null;
-  if (!raw) {
-    respond(false, undefined, errorShape(ErrorCodes.INVALID_REQUEST, "key is required"));
+          : "";
+  const normalized = raw.trim();
+  if (!normalized) {
+    respond(false, undefined, errorShape(ErrorCodes.INVALID_REQUEST, "key required"));
     return null;
   }
-  return raw;
+  return normalized;
+}
+
+function resolveGatewaySessionTargetFromKey(key: string) {
+  const cfg = loadConfig();
+  const target = resolveGatewaySessionStoreTarget({ cfg, key });
+  return { cfg, target, storePath: target.storePath };
+}
+
+function rejectWebchatSessionMutation(params: {
+  action: "patch" | "delete";
+  client: GatewayClient | null;
+  isWebchatConnect: (params: GatewayClient["connect"] | null | undefined) => boolean;
+  respond: RespondFn;
+}): boolean {
+  if (!params.client?.connect || !params.isWebchatConnect(params.client.connect)) {
+    return false;
+  }
+  params.respond(
+    false,
+    undefined,
+    errorShape(
+      ErrorCodes.INVALID_REQUEST,
+      `webchat clients cannot ${params.action} sessions; use chat.send for session-scoped updates`,
+    ),
+  );
+  return true;
+}
+
+function migrateAndPruneSessionStoreKey(params: {
+  cfg: ReturnType<typeof loadConfig>;
+  key: string;
+  store: Record<string, SessionEntry>;
+}) {
+  const target = resolveGatewaySessionStoreTarget({
+    cfg: params.cfg,
+    key: params.key,
+    store: params.store,
+  });
+  const primaryKey = target.canonicalKey;
+  if (!params.store[primaryKey]) {
+    const existingKey = target.storeKeys.find((candidate) => Boolean(params.store[candidate]));
+    if (existingKey) {
+      params.store[primaryKey] = params.store[existingKey];
+    }
+  }
+  pruneLegacyStoreKeys({
+    store: params.store,
+    canonicalKey: primaryKey,
+    candidates: target.storeKeys,
+  });
+  return { target, primaryKey, entry: params.store[primaryKey] };
+}
+
+function archiveSessionTranscriptsForSession(params: {
+  sessionId: string | undefined;
+  storePath: string;
+  sessionFile?: string;
+  agentId?: string;
+  reason: "reset" | "deleted";
+}): string[] {
+  if (!params.sessionId) {
+    return [];
+  }
+  return archiveSessionTranscripts({
+    sessionId: params.sessionId,
+    storePath: params.storePath,
+    sessionFile: params.sessionFile,
+    agentId: params.agentId,
+    reason: params.reason,
+  });
+}
+
+async function emitSessionUnboundLifecycleEvent(params: {
+  targetSessionKey: string;
+  reason: "session-reset" | "session-delete";
+  emitHooks?: boolean;
+}) {
+  const targetKind = isSubagentSessionKey(params.targetSessionKey) ? "subagent" : "acp";
+  unbindThreadBindingsBySessionKey({
+    targetSessionKey: params.targetSessionKey,
+    targetKind,
+    reason: params.reason,
+    sendFarewell: true,
+  });
+
+  if (params.emitHooks === false) {
+    return;
+  }
+
+  const hookRunner = getGlobalHookRunner();
+  if (!hookRunner?.hasHooks("subagent_ended")) {
+    return;
+  }
+  await hookRunner.runSubagentEnded(
+    {
+      targetSessionKey: params.targetSessionKey,
+      targetKind,
+      reason: params.reason,
+      sendFarewell: true,
+      outcome: params.reason === "session-reset" ? "reset" : "deleted",
+    },
+    {
+      childSessionKey: params.targetSessionKey,
+    },
+  );
+}
+
+async function ensureSessionRuntimeCleanup(params: {
+  cfg: ReturnType<typeof loadConfig>;
+  key: string;
+  target: ReturnType<typeof resolveGatewaySessionStoreTarget>;
+  sessionId?: string;
+}) {
+  const queueKeys = new Set<string>(params.target.storeKeys);
+  queueKeys.add(params.target.canonicalKey);
+  if (params.sessionId) {
+    queueKeys.add(params.sessionId);
+  }
+  clearSessionQueues([...queueKeys]);
+  clearBootstrapSnapshot(params.target.canonicalKey);
+  stopSubagentsForRequester({ cfg: params.cfg, requesterSessionKey: params.target.canonicalKey });
+  if (!params.sessionId) {
+    return undefined;
+  }
+  abortEmbeddedPiRun(params.sessionId);
+  const ended = await waitForEmbeddedPiRunEnd(params.sessionId, 15_000);
+  if (ended) {
+    return undefined;
+  }
+  return errorShape(
+    ErrorCodes.UNAVAILABLE,
+    `Session ${params.key} is still active; try again in a moment.`,
+  );
+}
+
+const ACP_RUNTIME_CLEANUP_TIMEOUT_MS = 15_000;
+
+async function runAcpCleanupStep(params: {
+  op: () => Promise<void>;
+}): Promise<{ status: "ok" } | { status: "timeout" } | { status: "error"; error: unknown }> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeoutPromise = new Promise<{ status: "timeout" }>((resolve) => {
+    timer = setTimeout(() => resolve({ status: "timeout" }), ACP_RUNTIME_CLEANUP_TIMEOUT_MS);
+  });
+  const opPromise = params
+    .op()
+    .then(() => ({ status: "ok" as const }))
+    .catch((error: unknown) => ({ status: "error" as const, error }));
+  const outcome = await Promise.race([opPromise, timeoutPromise]);
+  if (timer) {
+    clearTimeout(timer);
+  }
+  return outcome;
 }
 
 async function closeAcpRuntimeForSession(params: {
   cfg: ReturnType<typeof loadConfig>;
   sessionKey: string;
-  entry: SessionEntry | undefined;
+  entry?: SessionEntry;
   reason: "session-reset" | "session-delete";
-}): Promise<ReturnType<typeof errorShape> | undefined> {
+}) {
+  if (!params.entry?.acp) {
+    return undefined;
+  }
   const acpManager = getAcpSessionManager();
-  if (!acpManager) {
-    return undefined;
+  const cancelOutcome = await runAcpCleanupStep({
+    op: async () => {
+      await acpManager.cancelSession({
+        cfg: params.cfg,
+        sessionKey: params.sessionKey,
+        reason: params.reason,
+      });
+    },
+  });
+  if (cancelOutcome.status === "timeout") {
+    return errorShape(
+      ErrorCodes.UNAVAILABLE,
+      `Session ${params.sessionKey} is still active; try again in a moment.`,
+    );
   }
-  const acpSessionId = params.entry?.acpSessionId;
-  if (!acpSessionId) {
-    return undefined;
+  if (cancelOutcome.status === "error") {
+    logVerbose(
+      `sessions.${params.reason}: ACP cancel failed for ${params.sessionKey}: ${String(cancelOutcome.error)}`,
+    );
   }
-  try {
-    await acpManager.closeSession({
-      sessionId: acpSessionId,
-      reason: params.reason,
-    });
-    logVerbose?.(`Closed ACP session ${acpSessionId} (${params.reason})`);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return errorShape(ErrorCodes.UNAVAILABLE, `Failed to close ACP session: ${message}`);
+
+  const closeOutcome = await runAcpCleanupStep({
+    op: async () => {
+      await acpManager.closeSession({
+        cfg: params.cfg,
+        sessionKey: params.sessionKey,
+        reason: params.reason,
+        requireAcpSession: false,
+        allowBackendUnavailable: true,
+      });
+    },
+  });
+  if (closeOutcome.status === "timeout") {
+    return errorShape(
+      ErrorCodes.UNAVAILABLE,
+      `Session ${params.sessionKey} is still active; try again in a moment.`,
+    );
+  }
+  if (closeOutcome.status === "error") {
+    logVerbose(
+      `sessions.${params.reason}: ACP runtime close failed for ${params.sessionKey}: ${String(closeOutcome.error)}`,
+    );
   }
   return undefined;
 }
 
-function requireSessionKeyAndRespond(key: unknown, respond: RespondFn): string | null {
-  const resolved = requireSessionKey(key, respond);
-  if (!resolved) {
-    return null;
-  }
-  return resolved;
-}
-
 export const sessionsHandlers: GatewayRequestHandlers = {
-  "sessions.list": async ({ params, respond }) => {
+  "sessions.list": ({ params, respond }) => {
     if (!assertValidParams(params, validateSessionsListParams, "sessions.list", respond)) {
       return;
     }
     const p = params;
-    const store = loadCombinedSessionStoreForGateway(p.includeGlobal);
-    const entries = listSessionsFromStore(store, p);
-
-    const limit = typeof p.limit === "number" && p.limit > 0 ? p.limit : undefined;
-    const trimmed = limit ? entries.slice(0, limit) : entries;
-
-    const asEntry = (entry: { key: string; entry?: SessionEntry }) => ({
-      key: entry.key,
-      canonicalKey: entry.entry?.canonicalKey,
-      agentId: entry.entry?.agentId,
-      sessionId: entry.entry?.sessionId,
-      label: entry.entry?.label,
-      lastChannel: entry.entry?.lastChannel,
-      lastTo: entry.entry?.lastTo,
-      lastAccountId: entry.entry?.lastAccountId,
-      model: entry.entry?.model,
-      modelProvider: entry.entry?.modelProvider,
+    const cfg = loadConfig();
+    const { storePath, store } = loadCombinedSessionStoreForGateway(cfg);
+    const result = listSessionsFromStore({
+      cfg,
+      storePath,
+      store,
+      opts: p,
     });
-
-    respond(true, { sessions: trimmed.map(asEntry) }, undefined);
+    respond(true, result, undefined);
   },
+  "sessions.preview": ({ params, respond }) => {
+    if (!assertValidParams(params, validateSessionsPreviewParams, "sessions.preview", respond)) {
+      return;
+    }
+    const p = params;
+    const keysRaw = Array.isArray(p.keys) ? p.keys : [];
+    const keys = keysRaw
+      .map((key) => String(key ?? "").trim())
+      .filter(Boolean)
+      .slice(0, 64);
+    const limit =
+      typeof p.limit === "number" && Number.isFinite(p.limit) ? Math.max(1, p.limit) : 12;
+    const maxChars =
+      typeof p.maxChars === "number" && Number.isFinite(p.maxChars)
+        ? Math.max(20, p.maxChars)
+        : 240;
 
+    if (keys.length === 0) {
+      respond(true, { ts: Date.now(), previews: [] } satisfies SessionsPreviewResult, undefined);
+      return;
+    }
+
+    const cfg = loadConfig();
+    const storeCache = new Map<string, Record<string, SessionEntry>>();
+    const previews: SessionsPreviewEntry[] = [];
+
+    for (const key of keys) {
+      try {
+        const storeTarget = resolveGatewaySessionStoreTarget({ cfg, key, scanLegacyKeys: false });
+        const store =
+          storeCache.get(storeTarget.storePath) ?? loadSessionStore(storeTarget.storePath);
+        storeCache.set(storeTarget.storePath, store);
+        const target = resolveGatewaySessionStoreTarget({
+          cfg,
+          key,
+          store,
+        });
+        const entry = target.storeKeys.map((candidate) => store[candidate]).find(Boolean);
+        if (!entry?.sessionId) {
+          previews.push({ key, status: "missing", items: [] });
+          continue;
+        }
+        const items = readSessionPreviewItemsFromTranscript(
+          entry.sessionId,
+          target.storePath,
+          entry.sessionFile,
+          target.agentId,
+          limit,
+          maxChars,
+        );
+        previews.push({
+          key,
+          status: items.length > 0 ? "ok" : "empty",
+          items,
+        });
+      } catch {
+        previews.push({ key, status: "error", items: [] });
+      }
+    }
+
+    respond(true, { ts: Date.now(), previews } satisfies SessionsPreviewResult, undefined);
+  },
   "sessions.resolve": async ({ params, respond }) => {
     if (!assertValidParams(params, validateSessionsResolveParams, "sessions.resolve", respond)) {
       return;
     }
     const p = params;
-    const key = requireSessionKeyAndRespond(p.key, respond);
+    const cfg = loadConfig();
+
+    const resolved = await resolveSessionKeyFromResolveParams({ cfg, p });
+    if (!resolved.ok) {
+      respond(false, undefined, resolved.error);
+      return;
+    }
+    respond(true, { ok: true, key: resolved.key }, undefined);
+  },
+  "sessions.patch": async ({ params, respond, context, client, isWebchatConnect }) => {
+    if (!assertValidParams(params, validateSessionsPatchParams, "sessions.patch", respond)) {
+      return;
+    }
+    const p = params;
+    const key = requireSessionKey(p.key, respond);
     if (!key) {
       return;
     }
-    const { target } = resolveGatewaySessionStoreTargetFromKey(key);
-    respond(true, { key: target.canonicalKey ?? key }, undefined);
-  },
+    if (rejectWebchatSessionMutation({ action: "patch", client, isWebchatConnect, respond })) {
+      return;
+    }
 
-  "sessions.reset": async ({ params, respond, client, isWebchatConnect }) => {
+    const { cfg, target, storePath } = resolveGatewaySessionTargetFromKey(key);
+    const applied = await updateSessionStore(storePath, async (store) => {
+      const { primaryKey } = migrateAndPruneSessionStoreKey({ cfg, key, store });
+      return await applySessionsPatchToStore({
+        cfg,
+        store,
+        storeKey: primaryKey,
+        patch: p,
+        loadGatewayModelCatalog: context.loadGatewayModelCatalog,
+      });
+    });
+    if (!applied.ok) {
+      respond(false, undefined, applied.error);
+      return;
+    }
+    const parsed = parseAgentSessionKey(target.canonicalKey ?? key);
+    const agentId = normalizeAgentId(parsed?.agentId ?? resolveDefaultAgentId(cfg));
+    const resolved = resolveSessionModelRef(cfg, applied.entry, agentId);
+    const result: SessionsPatchResult = {
+      ok: true,
+      path: storePath,
+      key: target.canonicalKey,
+      entry: applied.entry,
+      resolved: {
+        modelProvider: resolved.provider,
+        model: resolved.model,
+      },
+    };
+    respond(true, result, undefined);
+  },
+  "sessions.reset": async ({ params, respond }) => {
     if (!assertValidParams(params, validateSessionsResetParams, "sessions.reset", respond)) {
       return;
     }
     const p = params;
-    const key = requireSessionKeyAndRespond(p.key, respond);
+    const key = requireSessionKey(p.key, respond);
     if (!key) {
-      return;
-    }
-    if (rejectWebchatSessionMutation({ action: "reset", client, isWebchatConnect, respond })) {
       return;
     }
 
     const { cfg, target, storePath } = resolveGatewaySessionTargetFromKey(key);
     const { entry, legacyKey, canonicalKey } = loadSessionEntry(key);
+    const hadExistingEntry = Boolean(entry);
     const commandReason = p.reason === "new" ? "new" : "reset";
     const hookEvent = createInternalHookEvent(
       "command",
@@ -177,8 +460,8 @@ export const sessionsHandlers: GatewayRequestHandlers = {
     let oldSessionId: string | undefined;
     let oldSessionFile: string | undefined;
     const next = await updateSessionStore(storePath, (store) => {
-      const target = resolveGatewaySessionStoreTargetFromKey({ cfg, key, store });
-      const entry = store[target.primaryKey];
+      const { primaryKey } = migrateAndPruneSessionStoreKey({ cfg, key, store });
+      const entry = store[primaryKey];
       oldSessionId = entry?.sessionId;
       oldSessionFile = entry?.sessionFile;
       const now = Date.now();
@@ -206,7 +489,7 @@ export const sessionsHandlers: GatewayRequestHandlers = {
         totalTokens: 0,
         totalTokensFresh: true,
       };
-      store[target.primaryKey] = nextEntry;
+      store[primaryKey] = nextEntry;
       return nextEntry;
     });
     // Archive old transcript so it doesn't accumulate on disk (#14869).
@@ -217,15 +500,20 @@ export const sessionsHandlers: GatewayRequestHandlers = {
       agentId: target.agentId,
       reason: "reset",
     });
+    if (hadExistingEntry) {
+      await emitSessionUnboundLifecycleEvent({
+        targetSessionKey: target.canonicalKey ?? key,
+        reason: "session-reset",
+      });
+    }
     respond(true, { ok: true, key: target.canonicalKey, entry: next }, undefined);
   },
-
   "sessions.delete": async ({ params, respond, client, isWebchatConnect }) => {
     if (!assertValidParams(params, validateSessionsDeleteParams, "sessions.delete", respond)) {
       return;
     }
     const p = params;
-    const key = requireSessionKeyAndRespond(p.key, respond);
+    const key = requireSessionKey(p.key, respond);
     if (!key) {
       return;
     }
@@ -248,7 +536,6 @@ export const sessionsHandlers: GatewayRequestHandlers = {
 
     const { entry, legacyKey, canonicalKey } = loadSessionEntry(key);
     const sessionId = entry?.sessionId;
-    const existed = Boolean(entry);
     const cleanupError = await ensureSessionRuntimeCleanup({ cfg, key, target, sessionId });
     if (cleanupError) {
       respond(false, undefined, cleanupError);
@@ -265,12 +552,12 @@ export const sessionsHandlers: GatewayRequestHandlers = {
       return;
     }
     const deleted = await updateSessionStore(storePath, (store) => {
-      const target = resolveGatewaySessionStoreTargetFromKey({ cfg, key, store });
-      if (store[target.primaryKey]) {
-        delete store[target.primaryKey];
-        return true;
+      const { primaryKey } = migrateAndPruneSessionStoreKey({ cfg, key, store });
+      const hadEntry = Boolean(store[primaryKey]);
+      if (hadEntry) {
+        delete store[primaryKey];
       }
-      return false;
+      return hadEntry;
     });
 
     const archived =
@@ -283,88 +570,56 @@ export const sessionsHandlers: GatewayRequestHandlers = {
             reason: "deleted",
           })
         : [];
-
     if (deleted) {
       const emitLifecycleHooks = p.emitLifecycleHooks !== false;
-      // Unbind thread bindings for deleted sessions
-      unbindThreadBindingsBySessionKey({
+      await emitSessionUnboundLifecycleEvent({
         targetSessionKey: target.canonicalKey ?? key,
-        targetKind: isSubagentSessionKey(target.canonicalKey ?? key) ? "subagent" : "main",
         reason: "session-delete",
-        sendFarewell: emitLifecycleHooks,
+        emitHooks: emitLifecycleHooks,
       });
-      // Clear bootstrap cache for deleted agent sessions
-      const agentId = parseAgentSessionKey(target.canonicalKey ?? key)?.agentId;
-      if (agentId) {
-        clearBootstrapSnapshot(agentId);
-      }
     }
 
-    respond(true, { ok: true, deleted, archived, existed }, undefined);
+    respond(true, { ok: true, key: target.canonicalKey, deleted, archived }, undefined);
   },
-
-  "sessions.patch": async ({ params, respond }) => {
-    if (!assertValidParams(params, validateSessionsPatchParams, "sessions.patch", respond)) {
-      return;
-    }
-    const p = params;
-    const key = requireSessionKeyAndRespond(p.key, respond);
-    if (!key) {
-      return;
-    }
-    const { target, storePath } = resolveGatewaySessionStoreTargetFromKey(key);
-    const result = await applySessionsPatchToStore({ storePath, key, patch: p.patch });
-    if ("error" in result) {
-      respond(false, undefined, errorShape(ErrorCodes.INVALID_REQUEST, result.error));
-      return;
-    }
-    respond(true, { ok: true, key: target.canonicalKey ?? key }, undefined);
-  },
-
-  "sessions.preview": async ({ params, respond }) => {
-    if (!assertValidParams(params, validateSessionsPreviewParams, "sessions.preview", respond)) {
-      return;
-    }
-    const p = params;
-    const key = requireSessionKeyAndRespond(p.key, respond);
-    if (!key) {
-      return;
-    }
-    const { storePath } = resolveGatewaySessionStoreTargetFromKey(key);
-    const { entry } = loadSessionEntry(key);
-    if (!entry?.sessionId) {
-      respond(false, undefined, errorShape(ErrorCodes.NOT_FOUND, `Session not found: ${key}`));
-      return;
-    }
-
-    const items = readSessionPreviewItemsFromTranscript({
-      sessionId: entry.sessionId,
-      storePath,
-      sessionFile: entry.sessionFile,
-    });
-
-    respond(true, { items }, undefined);
-  },
-
   "sessions.compact": async ({ params, respond }) => {
     if (!assertValidParams(params, validateSessionsCompactParams, "sessions.compact", respond)) {
       return;
     }
     const p = params;
-    const key = requireSessionKeyAndRespond(p.key, respond);
+    const key = requireSessionKey(p.key, respond);
     if (!key) {
       return;
     }
+
+    const maxLines =
+      typeof p.maxLines === "number" && Number.isFinite(p.maxLines)
+        ? Math.max(1, Math.floor(p.maxLines))
+        : 400;
+
     const { cfg, target, storePath } = resolveGatewaySessionTargetFromKey(key);
-    const { entry } = loadSessionEntry(key);
-    if (!entry?.sessionId) {
-      respond(false, undefined, errorShape(ErrorCodes.NOT_FOUND, `Session not found: ${key}`));
+    // Lock + read in a short critical section; transcript work happens outside.
+    const compactTarget = await updateSessionStore(storePath, (store) => {
+      const { entry, primaryKey } = migrateAndPruneSessionStoreKey({ cfg, key, store });
+      return { entry, primaryKey };
+    });
+    const entry = compactTarget.entry;
+    const sessionId = entry?.sessionId;
+    if (!sessionId) {
+      respond(
+        true,
+        {
+          ok: true,
+          key: target.canonicalKey,
+          compacted: false,
+          reason: "no sessionId",
+        },
+        undefined,
+      );
       return;
     }
 
-    const maxLines = typeof p.maxLines === "number" && p.maxLines > 0 ? p.maxLines : 500;
     const filePath = resolveSessionTranscriptCandidates(
-      key,
+      sessionId,
       storePath,
       entry?.sessionFile,
       target.agentId,
@@ -404,8 +659,8 @@ export const sessionsHandlers: GatewayRequestHandlers = {
     fs.writeFileSync(filePath, `${keptLines.join("\n")}\n`, "utf-8");
 
     await updateSessionStore(storePath, (store) => {
-      const target = resolveGatewaySessionStoreTargetFromKey({ cfg, key, store });
-      const entryToUpdate = store[target.primaryKey];
+      const entryKey = compactTarget.primaryKey;
+      const entryToUpdate = store[entryKey];
       if (!entryToUpdate) {
         return;
       }
@@ -413,6 +668,7 @@ export const sessionsHandlers: GatewayRequestHandlers = {
       delete entryToUpdate.outputTokens;
       delete entryToUpdate.totalTokens;
       delete entryToUpdate.totalTokensFresh;
+      entryToUpdate.updatedAt = Date.now();
     });
 
     respond(
@@ -421,95 +677,10 @@ export const sessionsHandlers: GatewayRequestHandlers = {
         ok: true,
         key: target.canonicalKey,
         compacted: true,
-        kept: keptLines.length,
         archived,
+        kept: keptLines.length,
       },
       undefined,
     );
   },
 };
-
-function rejectWebchatSessionMutation(params: {
-  action: "reset" | "delete";
-  client: GatewayClient | undefined;
-  isWebchatConnect: boolean | undefined;
-  respond: RespondFn;
-}): boolean {
-  const { action, client, isWebchatConnect, respond } = params;
-  if (!isWebchatConnect) {
-    return false;
-  }
-  const isWebchat = client?.connect?.client?.mode === "webchat";
-  if (!isWebchat) {
-    return false;
-  }
-  respond(
-    false,
-    undefined,
-    errorShape(
-      ErrorCodes.FORBIDDEN,
-      `Cannot ${action} sessions from a webchat client that doesn't own the session.`,
-    ),
-  );
-  return true;
-}
-
-async function ensureSessionRuntimeCleanup(params: {
-  cfg: ReturnType<typeof loadConfig>;
-  key: string;
-  target: ReturnType<typeof resolveGatewaySessionStoreTargetFromKey>["target"];
-  sessionId: string | undefined;
-}): Promise<ReturnType<typeof errorShape> | undefined> {
-  const queueKeys = new Set<string>();
-  if (params.sessionId) {
-    queueKeys.add(params.sessionId);
-  }
-  clearSessionQueues([...queueKeys]);
-  stopSubagentsForRequester({ cfg: params.cfg, requesterSessionKey: params.target.canonicalKey });
-  if (!params.sessionId) {
-    return undefined;
-  }
-  return undefined;
-}
-
-function resolveGatewaySessionTargetFromKey(key: string) {
-  const { target, storePath } = resolveGatewaySessionStoreTargetFromKey(key);
-  return { cfg: loadConfig(), target, storePath };
-}
-
-function resolveGatewaySessionStoreTargetFromKey(
-  keyOrParams:
-    | string
-    | { cfg: ReturnType<typeof loadConfig>; key: string; store: Record<string, SessionEntry> },
-): { target: { primaryKey: string; canonicalKey?: string; agentId?: string }; storePath: string } {
-  if (typeof keyOrParams === "string") {
-    const { target, storePath } = resolveGatewaySessionStoreTargetFromKey(keyOrParams);
-    return { target, storePath };
-  }
-  const { key, store } = keyOrParams;
-  const result = resolveGatewaySessionStoreTargetFromKey(key);
-  const primaryKey =
-    Object.keys(store).find((k) => k === key || k === result.target.canonicalKey) ?? key;
-  return {
-    target: { ...result.target, primaryKey },
-    storePath: result.storePath,
-  };
-}
-
-function resolveSessionTranscriptCandidates(
-  key: string,
-  storePath: string,
-  sessionFile: string | undefined,
-  agentId: string | undefined,
-): string[] {
-  const candidates: string[] = [];
-  const baseDir = storePath.replace(/\/sessions\.json$/, "");
-  if (sessionFile) {
-    candidates.push(`${baseDir}/${sessionFile}`);
-  }
-  if (agentId) {
-    candidates.push(`${baseDir}/${agentId}/${key}.jsonl`);
-    candidates.push(`${baseDir}/${key}.jsonl`);
-  }
-  return candidates;
-}
