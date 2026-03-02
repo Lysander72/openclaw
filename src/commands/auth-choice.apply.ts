@@ -13,6 +13,7 @@ import { applyAuthChoiceOpenAI } from "./auth-choice.apply.openai.js";
 import { applyAuthChoiceQwenPortal } from "./auth-choice.apply.qwen-portal.js";
 import { applyAuthChoiceVllm } from "./auth-choice.apply.vllm.js";
 import { applyAuthChoiceVolcengine } from "./auth-choice.apply.volcengine.js";
+import { applyAuthChoiceDashScope } from "./auth-choice.apply.dashscope.js";
 import { applyAuthChoiceXAI } from "./auth-choice.apply.xai.js";
 import type { AuthChoice, OnboardOptions } from "./onboard-types.js";
 
@@ -48,6 +49,7 @@ export async function applyAuthChoice(
     applyAuthChoiceQwenPortal,
     applyAuthChoiceXAI,
     applyAuthChoiceVolcengine,
+    applyAuthChoiceDashScope,
     applyAuthChoiceBytePlus,
   ];
 
