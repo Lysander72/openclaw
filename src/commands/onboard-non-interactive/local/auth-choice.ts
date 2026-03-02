@@ -36,7 +36,7 @@ import {
   setAnthropicApiKey,
   setCloudflareAiGatewayConfig,
   setByteplusApiKey,
-  setDashscopeApiKey,
+  setBailianApiKey,
   setQianfanApiKey,
   setGeminiApiKey,
   setKilocodeApiKey,
@@ -485,7 +485,7 @@ export async function applyNonInteractiveAuthChoice(params: {
     }
     if (
       !(await maybeSetResolvedApiKey(resolved, (value) =>
-        setDashscopeApiKey(value, undefined, apiKeyStorageOptions),
+        setBailianApiKey(value, undefined, apiKeyStorageOptions),
       ))
     ) {
       return null;

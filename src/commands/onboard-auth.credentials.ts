@@ -15,7 +15,7 @@ import { PROVIDER_ENV_VARS } from "../secrets/provider-env-vars.js";
 import { normalizeSecretInput } from "../utils/normalize-secret-input.js";
 import type { SecretInputMode } from "./onboard-types.js";
 export { CLOUDFLARE_AI_GATEWAY_DEFAULT_MODEL_REF } from "../agents/cloudflare-ai-gateway.js";
-export { DASHSCOPE_DEFAULT_MODEL_REF } from "../agents/bailian-models.js";
+export { BAILIAN_DEFAULT_MODEL_REF } from "../agents/bailian-models.js";
 export { MISTRAL_DEFAULT_MODEL_REF, XAI_DEFAULT_MODEL_REF } from "./onboard-auth.models.js";
 export { KILOCODE_DEFAULT_MODEL_REF };
 
@@ -303,7 +303,7 @@ export async function setByteplusApiKey(
   });
 }
 
-export async function setDashscopeApiKey(
+export async function setBailianApiKey(
   key: SecretInput,
   agentDir?: string,
   options?: ApiKeyStorageOptions,
