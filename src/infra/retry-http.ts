@@ -2,6 +2,23 @@ import { StatusCodes } from "http-status-codes";
 import type { RetryInfo, RetryOptions } from "./retry.js";
 import { retryAsync } from "./retry.js";
 
+export class HTTPError extends Error {
+  readonly status: number;
+
+  private constructor(message: string, status: number) {
+    super(message);
+    this.name = "HTTPError";
+    this.status = status;
+  }
+
+  static async fromResponse(label: string, res: Response): Promise<HTTPError> {
+    const text = await res.text().catch(() => "");
+    const statusMsg = `${label}: HTTP ${res.status} ${res.statusText}`;
+    const message = text ? `${statusMsg}: ${text}` : statusMsg;
+    return new HTTPError(message, res.status);
+  }
+}
+
 export type RetryLogger = (msg: string) => void;
 
 type ResponseValidator = (res: Response) => Promise<Response>;
@@ -72,12 +89,12 @@ export async function retryHttpAsync(
     onResponse: responseValidator = onResponse(options.label),
     ...retryOptions
   } = options;
-  const response = await retryAsync(fn, {
+  const response = await retryAsync(() => fn().then(responseValidator), {
     ...retryOptions,
     shouldRetry: (err) => isHttpRetryable(err),
     onRetry: (info) => onRetry(logger, info),
   });
-  return responseValidator(response);
+  return response;
 }
 
 export function onRetry(logger: RetryLogger, info: RetryInfo) {
@@ -89,15 +106,8 @@ export function onRetry(logger: RetryLogger, info: RetryInfo) {
 export function onResponse(label: string): ResponseValidator {
   return async (res: Response) => {
     if (!res.ok) {
-      const text = await res
-        .text()
-        .then((v) => `: ${v}`)
-        .catch(() => "");
-      const err = new Error(text || `${label}: HTTP ${res.status} ${res.statusText}`);
-      (err as Error & { status?: number }).status = res.status;
-      throw err;
+      throw await HTTPError.fromResponse(label, res);
     }
     return res;
   };
 }
-
