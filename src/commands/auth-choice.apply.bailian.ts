@@ -5,42 +5,42 @@ import {
 } from "./auth-choice.apply-helpers.js";
 import type { ApplyAuthChoiceParams, ApplyAuthChoiceResult } from "./auth-choice.apply.js";
 import { applyPrimaryModel } from "./model-picker.js";
-import { applyAuthProfileConfig, setDashscopeApiKey, DASHSCOPE_DEFAULT_MODEL_REF } from "./onboard-auth.js";
+import { applyAuthProfileConfig, setBailianApiKey, BAILIAN_DEFAULT_MODEL_REF } from "./onboard-auth.js";
 
-/** Default model for DashScope auth onboarding. */
-export const DASHSCOPE_DEFAULT_MODEL = DASHSCOPE_DEFAULT_MODEL_REF;
+/** Default model for Bailian auth onboarding. */
+export const BAILIAN_DEFAULT_MODEL = BAILIAN_DEFAULT_MODEL_REF;
 
-export async function applyAuthChoiceDashScope(
+export async function applyAuthChoiceBailian(
   params: ApplyAuthChoiceParams,
 ): Promise<ApplyAuthChoiceResult | null> {
-  if (params.authChoice !== "dashscope-api-key") {
+  if (params.authChoice !== "bailian-api-key") {
     return null;
   }
 
   const requestedSecretInputMode = normalizeSecretInputModeInput(params.opts?.secretInputMode);
   await ensureApiKeyFromOptionEnvOrPrompt({
-    token: params.opts?.dashscopeApiKey,
-    tokenProvider: "dashscope",
+    token: params.opts?.bailianApiKey,
+    tokenProvider: "bailian",
     secretInputMode: requestedSecretInputMode,
     config: params.config,
-    expectedProviders: ["dashscope"],
-    provider: "dashscope",
+    expectedProviders: ["bailian"],
+    provider: "bailian",
     envLabel: "DASHSCOPE_API_KEY",
-    promptMessage: "Enter Alibaba Cloud DashScope API key",
+    promptMessage: "Enter Alibaba Cloud Bailian (DashScope) API key",
     normalize: normalizeApiKeyInput,
     validate: validateApiKeyInput,
     prompter: params.prompter,
     setCredential: async (apiKey, mode) =>
-      setDashscopeApiKey(apiKey, params.agentDir, { secretInputMode: mode }),
+      setBailianApiKey(apiKey, params.agentDir, { secretInputMode: mode }),
   });
   const configWithAuth = applyAuthProfileConfig(params.config, {
-    profileId: "dashscope:default",
-    provider: "dashscope",
+    profileId: "bailian:default",
+    provider: "bailian",
     mode: "api_key",
   });
-  const configWithModel = applyPrimaryModel(configWithAuth, DASHSCOPE_DEFAULT_MODEL);
+  const configWithModel = applyPrimaryModel(configWithAuth, BAILIAN_DEFAULT_MODEL);
   return {
     config: configWithModel,
-    agentModelOverride: DASHSCOPE_DEFAULT_MODEL,
+    agentModelOverride: BAILIAN_DEFAULT_MODEL,
   };
 }

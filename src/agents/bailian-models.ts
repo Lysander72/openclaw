@@ -1,34 +1,34 @@
 import type { ModelDefinitionConfig } from "../config/types.js";
 
 /**
- * Alibaba Cloud DashScope (Qwen) model definitions.
+ * Alibaba Cloud Bailian (DashScope) model definitions.
  *
- * DashScope provides OpenAI-compatible API endpoints.
+ * Bailian (百炼) provides OpenAI-compatible API endpoints via DashScope.
  * Authentication requires a DashScope API Key (DASHSCOPE_API_KEY).
  *
  * Endpoints:
- * - China (Beijing): https://dashscope.aliyuncs.com/compatible-mode/v1
- * - International (Singapore): https://dashscope-intl.aliyuncs.com/compatible-mode/v1
- * - US (Virginia): https://dashscope-us.aliyuncs.com/compatible-mode/v1
+ * - China (Beijing): https://bailian.aliyuncs.com/compatible-mode/v1
+ * - International (Singapore): https://bailian-intl.aliyuncs.com/compatible-mode/v1
+ * - US (Virginia): https://bailian-us.aliyuncs.com/compatible-mode/v1
  */
 
-export const DASHSCOPE_BASE_URL_CN = "https://dashscope.aliyuncs.com/compatible-mode/v1";
-export const DASHSCOPE_BASE_URL_INTL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
-export const DASHSCOPE_BASE_URL_US = "https://dashscope-us.aliyuncs.com/compatible-mode/v1";
+export const BAILIAN_BASE_URL_CN = "https://bailian.aliyuncs.com/compatible-mode/v1";
+export const BAILIAN_BASE_URL_INTL = "https://bailian-intl.aliyuncs.com/compatible-mode/v1";
+export const BAILIAN_BASE_URL_US = "https://bailian-us.aliyuncs.com/compatible-mode/v1";
 
 /**
- * Default model for DashScope provider.
+ * Default model for Bailian provider.
  * Used when user doesn't specify a model.
  */
-export const DASHSCOPE_DEFAULT_MODEL_ID = "qwen3-coder-plus";
-export const DASHSCOPE_DEFAULT_MODEL_REF = `dashscope/${DASHSCOPE_DEFAULT_MODEL_ID}`;
+export const BAILIAN_DEFAULT_MODEL_ID = "qwen3-coder-plus";
+export const BAILIAN_DEFAULT_MODEL_REF = `bailian/${BAILIAN_DEFAULT_MODEL_ID}`;
 
 /**
- * Approximate pricing for DashScope models (USD per 1K tokens).
+ * Approximate pricing for Bailian models (USD per 1K tokens).
  * Actual pricing may vary by region and contract.
  * Source: https://help.aliyun.com/zh/model-studio/pricing
  */
-export const DASHSCOPE_DEFAULT_COST = {
+export const BAILIAN_DEFAULT_COST = {
   input: 0.002,    // $0.002 per 1K tokens (input)
   output: 0.006,   // $0.006 per 1K tokens (output)
   cacheRead: 0.0005,  // $0.0005 per 1K tokens (cache read)
@@ -36,9 +36,9 @@ export const DASHSCOPE_DEFAULT_COST = {
 };
 
 /**
- * Catalog entry type for DashScope models.
+ * Catalog entry type for Bailian models.
  */
-export type DashScopeModelCatalogEntry = {
+export type BailianModelCatalogEntry = {
   id: string;
   name: string;
   reasoning: boolean;
@@ -48,7 +48,7 @@ export type DashScopeModelCatalogEntry = {
 };
 
 /**
- * Complete catalog of DashScope (Qwen) models.
+ * Complete catalog of Bailian (Qwen) models.
  *
  * This includes:
  * - Qwen Max: Best for complex reasoning and multi-step tasks
@@ -207,7 +207,7 @@ export const DASHSCOPE_MODEL_CATALOG = [
 /**
  * Type for catalog entries.
  */
-export type DashScopeCatalogEntry = (typeof DASHSCOPE_MODEL_CATALOG)[number];
+export type BailianCatalogEntry = (typeof BAILIAN_MODEL_CATALOG)[number];
 
 /**
  * Build a model definition from a catalog entry.
@@ -216,9 +216,9 @@ export type DashScopeCatalogEntry = (typeof DASHSCOPE_MODEL_CATALOG)[number];
  * @param cost - Optional cost override (uses default if not provided)
  * @returns ModelDefinitionConfig for OpenClaw
  */
-export function buildDashScopeModelDefinition(
-  entry: DashScopeCatalogEntry,
-  cost: ModelDefinitionConfig["cost"] = DASHSCOPE_DEFAULT_COST,
+export function buildBailianModelDefinition(
+  entry: BailianCatalogEntry,
+  cost: ModelDefinitionConfig["cost"] = BAILIAN_DEFAULT_COST,
 ): ModelDefinitionConfig {
   return {
     id: entry.id,
@@ -237,14 +237,14 @@ export function buildDashScopeModelDefinition(
  * @param region - Region code: 'cn', 'intl', or 'us'
  * @returns Base URL for the selected region
  */
-export function getDashScopeBaseUrl(region: "cn" | "intl" | "us" = "intl"): string {
+export function getBailianBaseUrl(region: "cn" | "intl" | "us" = "intl"): string {
   switch (region) {
     case "cn":
-      return DASHSCOPE_BASE_URL_CN;
+      return BAILIAN_BASE_URL_CN;
     case "us":
-      return DASHSCOPE_BASE_URL_US;
+      return BAILIAN_BASE_URL_US;
     case "intl":
     default:
-      return DASHSCOPE_BASE_URL_INTL;
+      return BAILIAN_BASE_URL_INTL;
   }
 }

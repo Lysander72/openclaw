@@ -471,12 +471,12 @@ export async function applyNonInteractiveAuthChoice(params: {
     return applyPrimaryModel(nextConfig, "byteplus-plan/ark-code-latest");
   }
 
-  if (authChoice === "dashscope-api-key") {
+  if (authChoice === "bailian-api-key") {
     const resolved = await resolveApiKey({
-      provider: "dashscope",
+      provider: "bailian",
       cfg: baseConfig,
-      flagValue: opts.dashscopeApiKey,
-      flagName: "--dashscope-api-key",
+      flagValue: opts.bailianApiKey,
+      flagName: "--bailian-api-key",
       envVar: "DASHSCOPE_API_KEY",
       runtime,
     });
@@ -491,11 +491,11 @@ export async function applyNonInteractiveAuthChoice(params: {
       return null;
     }
     nextConfig = applyAuthProfileConfig(nextConfig, {
-      profileId: "dashscope:default",
-      provider: "dashscope",
+      profileId: "bailian:default",
+      provider: "bailian",
       mode: "api_key",
     });
-    return applyPrimaryModel(nextConfig, "dashscope/qwen3-coder-plus");
+    return applyPrimaryModel(nextConfig, "bailian/qwen3-coder-plus");
   }
 
   if (authChoice === "qianfan-api-key") {

@@ -25,7 +25,7 @@ type OnboardProviderAuthOptionKey = keyof Pick<
   | "qianfanApiKey"
   | "volcengineApiKey"
   | "byteplusApiKey"
-  | "dashscopeApiKey"
+  | "bailianApiKey"
 >;
 
 export type OnboardProviderAuthFlag = {
@@ -200,10 +200,10 @@ export const ONBOARD_PROVIDER_AUTH_FLAGS: ReadonlyArray<OnboardProviderAuthFlag>
     description: "BytePlus API key",
   },
   {
-    optionKey: "dashscopeApiKey",
-    authChoice: "dashscope-api-key",
-    cliFlag: "--dashscope-api-key",
-    cliOption: "--dashscope-api-key <key>",
+    optionKey: "bailianApiKey",
+    authChoice: "bailian-api-key",
+    cliFlag: "--bailian-api-key",
+    cliOption: "--bailian-api-key <key>",
     description: "Alibaba Cloud DashScope API key",
   },
 ];

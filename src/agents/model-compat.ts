@@ -6,9 +6,9 @@ function isOpenAiCompletionsModel(model: Model<Api>): model is Model<"openai-com
 
 function isDashScopeCompatibleEndpoint(baseUrl: string): boolean {
   return (
-    baseUrl.includes("dashscope.aliyuncs.com") ||
-    baseUrl.includes("dashscope-intl.aliyuncs.com") ||
-    baseUrl.includes("dashscope-us.aliyuncs.com")
+    baseUrl.includes("bailian.aliyuncs.com") ||
+    baseUrl.includes("bailian-intl.aliyuncs.com") ||
+    baseUrl.includes("bailian-us.aliyuncs.com")
   );
 }
 
@@ -45,7 +45,7 @@ export function normalizeModelCompat(model: Model<Api>): Model<Api> {
     model.provider === "moonshot" ||
     baseUrl.includes("moonshot.ai") ||
     baseUrl.includes("moonshot.cn");
-  const isDashScope = model.provider === "dashscope" || isDashScopeCompatibleEndpoint(baseUrl);
+  const isDashScope = model.provider === "bailian" || isDashScopeCompatibleEndpoint(baseUrl);
   if ((!isZai && !isMoonshot && !isDashScope) || !isOpenAiCompletionsModel(model)) {
     return model;
   }
