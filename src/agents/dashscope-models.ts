@@ -81,6 +81,18 @@ export const DASHSCOPE_MODEL_CATALOG = [
     maxTokens: 32000,
   },
   /**
+   * Qwen Plus - Balanced performance and cost
+   * Official Alibaba Cloud recommended model
+   */
+  {
+    id: "qwen-plus",
+    name: "Qwen Plus",
+    reasoning: false,
+    input: ["text", "image"] as const,
+    contextWindow: 131072,
+    maxTokens: 8192,
+  },
+  /**
    * Qwen3 Coder Plus - Coding specialist
    */
   {
