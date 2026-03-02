@@ -63,6 +63,77 @@ function resolveSenderIsOwnerFromClient(client: GatewayRequestHandlerOptions["cl
   return scopes.includes(ADMIN_SCOPE);
 }
 
+/**
+ * Extract confidence from agent response text.
+ * Looks for structured JSON with confidence field, or common patterns.
+ * Returns undefined if no confidence can be extracted.
+ * @internal Exported for testing only
+ */
+export function extractConfidenceFromResponse(text: string): number | undefined {
+  if (!text || typeof text !== "string") {
+    return undefined;
+  }
+
+  // Try to find JSON objects with confidence field
+  // Match patterns like: {"confidence": 0.85} or {"confidence": 0.85, ...}
+  const confidencePatterns = [
+    /"confidence"\s*:\s*([0-9]+\.?[0-9]*)/i,
+    /"confidence"\s*:\s*([0-9]+\.?[0-9]*)\s*[,}]/i,
+  ];
+
+  for (const pattern of confidencePatterns) {
+    const match = text.match(pattern);
+    if (match) {
+      const value = parseFloat(match[1]);
+      if (Number.isFinite(value) && value >= 0 && value <= 1) {
+        return value;
+      }
+      // Handle confidence as percentage (e.g., 85 instead of 0.85)
+      if (Number.isFinite(value) && value > 1 && value <= 100) {
+        return value / 100;
+      }
+    }
+  }
+
+  // Try to parse entire text as JSON
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object") {
+      // Check common field names
+      const confidenceFields = ["confidence", "certainty", "probability", "score"];
+      for (const field of confidenceFields) {
+        if (typeof parsed[field] === "number") {
+          const value = parsed[field];
+          if (value >= 0 && value <= 1) {
+            return value;
+          }
+          if (value > 1 && value <= 100) {
+            return value / 100;
+          }
+        }
+      }
+      // Check nested output structure
+      if (parsed.output && typeof parsed.output === "object") {
+        for (const field of confidenceFields) {
+          if (typeof parsed.output[field] === "number") {
+            const value = parsed.output[field];
+            if (value >= 0 && value <= 1) {
+              return value;
+            }
+            if (value > 1 && value <= 100) {
+              return value / 100;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Not valid JSON, continue
+  }
+
+  return undefined;
+}
+
 function isGatewayErrorShape(value: unknown): value is { code: string; message: string } {
   if (!value || typeof value !== "object") {
     return false;
@@ -205,6 +276,7 @@ export const agentHandlers: GatewayRequestHandlers = {
       label?: string;
       spawnedBy?: string;
       inputProvenance?: InputProvenance;
+      bestEffortDeliver?: boolean;
     };
     const senderIsOwner = resolveSenderIsOwnerFromClient(client);
     const cfg = loadConfig();
@@ -244,6 +316,9 @@ export const agentHandlers: GatewayRequestHandlers = {
                 : undefined,
         }))
         .filter((a) => a.content) ?? [];
+
+    const requestedBestEffortDeliver =
+      typeof request.bestEffortDeliver === "boolean" ? request.bestEffortDeliver : undefined;
 
     let message = request.message.trim();
     let images: Array<{ type: "image"; data: string; mimeType: string }> = [];
@@ -357,7 +432,7 @@ export const agentHandlers: GatewayRequestHandlers = {
     }
     let resolvedSessionId = request.sessionId?.trim() || undefined;
     let sessionEntry: SessionEntry | undefined;
-    let bestEffortDeliver = false;
+    let bestEffortDeliver = requestedBestEffortDeliver ?? false;
     let cfgForAgent: ReturnType<typeof loadConfig> | undefined;
     let resolvedSessionKey = requestedSessionKey;
     let skipTimestampInjection = false;
@@ -497,7 +572,9 @@ export const agentHandlers: GatewayRequestHandlers = {
           sessionKey: canonicalSessionKey,
           clientRunId: idem,
         });
-        bestEffortDeliver = true;
+        if (requestedBestEffortDeliver === undefined) {
+          bestEffortDeliver = true;
+        }
       }
       // RFC-A2A-RESPONSE-ROUTING: Extract response routing from skill_invocation
       const routing = extractSkillInvocationRouting(request.message);
@@ -683,15 +760,23 @@ export const agentHandlers: GatewayRequestHandlers = {
             .map((p: { text?: string }) => p.text)
             .filter(Boolean)
             .join("\n");
+          // RFC-A2A-RESPONSE-ROUTING: Extract confidence from response if available
+          const extractedConfidence = extractConfidenceFromResponse(textContent);
           const skillResponse = {
             kind: "skill_response",
             correlationId: skillInvocationCorrelationId,
             returnToSessionKey: skillInvocationReturnTo,
             output: textContent || result,
-            confidence: 0.5, // Default confidence; agents should output structured JSON with confidence
+            confidence: extractedConfidence ?? 0.5, // Default only if not extracted
             status: "completed" as const,
             timestamp: Date.now(),
           };
+          // RFC-A2A-RESPONSE-ROUTING: Track extracted confidence for observability
+          if (extractedConfidence !== undefined) {
+            logVerbose?.(
+              `[A2A] Extracted confidence ${extractedConfidence} for correlationId=${skillInvocationCorrelationId}`,
+            );
+          }
 
           // Store in the global responses map keyed by correlationId for later retrieval
           context.skillResponses.set(skillInvocationCorrelationId, skillResponse);
