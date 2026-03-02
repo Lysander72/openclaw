@@ -90,6 +90,12 @@ const AUTH_CHOICE_GROUP_DEFS: {
     choices: ["byteplus-api-key"],
   },
   {
+    value: "dashscope",
+    label: "Alibaba Cloud (DashScope)",
+    hint: "Qwen models (API key)",
+    choices: ["dashscope-api-key"],
+  },
+  {
     value: "openrouter",
     label: "OpenRouter",
     hint: "API key",
