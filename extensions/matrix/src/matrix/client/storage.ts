@@ -124,7 +124,10 @@ export function writeStorageMeta(params: {
       createdAt: new Date().toISOString(),
     };
     fs.mkdirSync(params.storagePaths.rootDir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(params.storagePaths.metaPath, JSON.stringify(payload, null, 2), { encoding: "utf-8", mode: 0o600 });
+    fs.writeFileSync(params.storagePaths.metaPath, JSON.stringify(payload, null, 2), {
+      encoding: "utf-8",
+      mode: 0o600,
+    });
   } catch {
     // ignore meta write failures
   }
