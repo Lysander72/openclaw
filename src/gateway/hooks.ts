@@ -59,6 +59,11 @@ export function resolveHooksConfig(cfg: OpenClawConfig): HooksConfigResolved | n
   if (auth === "signature" && signatureProviders.length === 0) {
     throw new Error("hooks.auth='signature' requires at least one hooks.signatures entry");
   }
+  for (const provider of signatureProviders) {
+    if (!provider.secret.trim()) {
+      throw new Error(`hooks.signatures.${provider.name}.secret must not be empty`);
+    }
+  }
   const rawPath = cfg.hooks?.path?.trim() || DEFAULT_HOOKS_PATH;
   const withSlash = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
   const trimmed = withSlash.length > 1 ? withSlash.replace(/\/+$/, "") : withSlash;
