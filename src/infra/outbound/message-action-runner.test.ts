@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { discordPlugin } from "../../../extensions/discord/src/channel.js";
 import { slackPlugin } from "../../../extensions/slack/src/channel.js";
 import { telegramPlugin } from "../../../extensions/telegram/src/channel.js";
 import { whatsappPlugin } from "../../../extensions/whatsapp/src/channel.js";
@@ -114,13 +115,21 @@ function createAlwaysConfiguredPluginConfig(account: Record<string, unknown> = {
 }
 
 let createPluginRuntime: typeof import("../../plugins/runtime/index.js").createPluginRuntime;
+let setDiscordRuntime: typeof import("../../../extensions/discord/src/runtime.js").setDiscordRuntime;
 let setSlackRuntime: typeof import("../../../extensions/slack/src/runtime.js").setSlackRuntime;
 let setTelegramRuntime: typeof import("../../../extensions/telegram/src/runtime.js").setTelegramRuntime;
 let setWhatsAppRuntime: typeof import("../../../extensions/whatsapp/src/runtime.js").setWhatsAppRuntime;
 
-function installChannelRuntimes(params?: { includeTelegram?: boolean; includeWhatsApp?: boolean }) {
+function installChannelRuntimes(params?: {
+  includeDiscord?: boolean;
+  includeTelegram?: boolean;
+  includeWhatsApp?: boolean;
+}) {
   const runtime = createPluginRuntime();
   setSlackRuntime(runtime);
+  if (params?.includeDiscord) {
+    setDiscordRuntime(runtime);
+  }
   if (params?.includeTelegram !== false) {
     setTelegramRuntime(runtime);
   }
@@ -132,6 +141,7 @@ function installChannelRuntimes(params?: { includeTelegram?: boolean; includeWha
 describe("runMessageAction context isolation", () => {
   beforeAll(async () => {
     ({ createPluginRuntime } = await import("../../plugins/runtime/index.js"));
+    ({ setDiscordRuntime } = await import("../../../extensions/discord/src/runtime.js"));
     ({ setSlackRuntime } = await import("../../../extensions/slack/src/runtime.js"));
     ({ setTelegramRuntime } = await import("../../../extensions/telegram/src/runtime.js"));
     ({ setWhatsAppRuntime } = await import("../../../extensions/whatsapp/src/runtime.js"));
@@ -1079,5 +1089,409 @@ describe("runMessageAction accountId defaults", () => {
     }
     expect(ctx.accountId).toBe("account-b");
     expect(ctx.params.accountId).toBe("account-b");
+  });
+});
+
+describe("runMessageAction outbound allowlist enforcement", () => {
+  // WhatsApp config with a restricted allowFrom — only +15551111111 is allowed.
+  const restrictedConfig = {
+    channels: {
+      whatsapp: {
+        allowFrom: ["+15551111111"],
+      },
+    },
+  } as OpenClawConfig;
+
+  // WhatsApp config with wildcard — all targets allowed.
+  const wildcardConfig = {
+    channels: {
+      whatsapp: {
+        allowFrom: ["*"],
+      },
+    },
+  } as OpenClawConfig;
+
+  // WhatsApp config with empty allowFrom — open access (no restriction).
+  const openConfig = {
+    channels: {
+      whatsapp: {},
+    },
+  } as OpenClawConfig;
+
+  beforeEach(() => {
+    installChannelRuntimes({ includeTelegram: false });
+    setActivePluginRegistry(
+      createTestRegistry([
+        {
+          pluginId: "whatsapp",
+          source: "test",
+          plugin: whatsappPlugin,
+        },
+      ]),
+    );
+  });
+
+  afterEach(() => {
+    setActivePluginRegistry(createTestRegistry([]));
+  });
+
+  it("blocks send to a target not in the allowFrom list", async () => {
+    await expect(
+      runDrySend({
+        cfg: restrictedConfig,
+        actionParams: {
+          channel: "whatsapp",
+          target: "+15559999999",
+          message: "hello",
+        },
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
+  });
+
+  it("allows send to a target that is in the allowFrom list", async () => {
+    const result = await runDrySend({
+      cfg: restrictedConfig,
+      actionParams: {
+        channel: "whatsapp",
+        target: "+15551111111",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows send when allowFrom contains wildcard", async () => {
+    const result = await runDrySend({
+      cfg: wildcardConfig,
+      actionParams: {
+        channel: "whatsapp",
+        target: "+15559999999",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows send when allowFrom is empty (open access)", async () => {
+    const result = await runDrySend({
+      cfg: openConfig,
+      actionParams: {
+        channel: "whatsapp",
+        target: "+15559999999",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows group JID targets regardless of allowlist", async () => {
+    const result = await runDrySend({
+      cfg: restrictedConfig,
+      actionParams: {
+        channel: "whatsapp",
+        target: "120363123456789@g.us",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("blocks poll to a target not in the allowFrom list", async () => {
+    await expect(
+      runMessageAction({
+        cfg: restrictedConfig,
+        action: "poll",
+        params: {
+          channel: "whatsapp",
+          target: "+15559999999",
+          pollQuestion: "Favorite color?",
+          pollOption: ["Red", "Blue"],
+        },
+        dryRun: true,
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
+  });
+
+  it("blocks sendAttachment to a target not in the allowFrom list", async () => {
+    await expect(
+      runMessageAction({
+        cfg: restrictedConfig,
+        action: "sendAttachment",
+        params: {
+          channel: "whatsapp",
+          target: "+15559999999",
+          media: "https://example.com/pic.png",
+          message: "caption",
+        },
+        dryRun: true,
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
+  });
+
+  it("blocks thread-reply to a target not in the allowFrom list", async () => {
+    await expect(
+      runDryAction({
+        cfg: restrictedConfig,
+        action: "thread-reply",
+        actionParams: {
+          channel: "whatsapp",
+          target: "+15559999999",
+          message: "reply text",
+        },
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
+  });
+
+  it("redacts phone numbers in allowlist error messages (PII)", async () => {
+    try {
+      await runDrySend({
+        cfg: restrictedConfig,
+        actionParams: {
+          channel: "whatsapp",
+          target: "+15559999999",
+          message: "hello",
+        },
+      });
+      throw new Error("expected rejection");
+    } catch (err) {
+      const message = (err as Error).message;
+      // The raw phone number should NOT appear in the error
+      expect(message).not.toContain("+15559999999");
+      // But the last 4 digits should be present (masked form)
+      expect(message).toContain("***9999");
+      expect(message).toContain("allowFrom");
+    }
+  });
+
+  it("provides clear error message for blocked targets", async () => {
+    await expect(
+      runDrySend({
+        cfg: restrictedConfig,
+        actionParams: {
+          channel: "whatsapp",
+          target: "+15559999999",
+          message: "hello",
+        },
+      }),
+    ).rejects.toThrow(/allowFrom/);
+  });
+
+  it("rejects guarded action when target is empty (no silent bypass)", async () => {
+    // Sending with an empty target on a guarded action must not silently
+    // skip the allowlist — it should throw a clear error.
+    await expect(
+      runMessageAction({
+        cfg: restrictedConfig,
+        action: "send",
+        params: {
+          channel: "whatsapp",
+          message: "hello",
+          // no target / to / channelId
+        },
+        dryRun: true,
+      }),
+    ).rejects.toThrow(/requires a target/);
+  });
+});
+
+describe("runMessageAction allowlist enforcement for channels without resolveTarget", () => {
+  // Telegram has resolveAllowFrom but no outbound.resolveTarget,
+  // so the fallback allowlist check in resolveOutboundTarget must enforce.
+  const telegramRestrictedConfig = {
+    channels: {
+      telegram: {
+        allowFrom: ["111111111"],
+      },
+    },
+  } as OpenClawConfig;
+
+  const telegramWildcardConfig = {
+    channels: {
+      telegram: {
+        allowFrom: ["*"],
+      },
+    },
+  } as OpenClawConfig;
+
+  const telegramOpenConfig = {
+    channels: {
+      telegram: {},
+    },
+  } as OpenClawConfig;
+
+  beforeEach(() => {
+    installChannelRuntimes();
+    setActivePluginRegistry(
+      createTestRegistry([
+        {
+          pluginId: "telegram",
+          source: "test",
+          plugin: telegramPlugin,
+        },
+      ]),
+    );
+  });
+
+  afterEach(() => {
+    setActivePluginRegistry(createTestRegistry([]));
+  });
+
+  it("blocks send to a telegram target not in the allowFrom list", async () => {
+    await expect(
+      runDrySend({
+        cfg: telegramRestrictedConfig,
+        actionParams: {
+          channel: "telegram",
+          target: "999999999",
+          message: "hello",
+        },
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
+  });
+
+  it("allows send to a telegram target that is in the allowFrom list", async () => {
+    const result = await runDrySend({
+      cfg: telegramRestrictedConfig,
+      actionParams: {
+        channel: "telegram",
+        target: "111111111",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows send when telegram allowFrom contains wildcard", async () => {
+    const result = await runDrySend({
+      cfg: telegramWildcardConfig,
+      actionParams: {
+        channel: "telegram",
+        target: "999999999",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows send when telegram allowFrom is empty (open access)", async () => {
+    const result = await runDrySend({
+      cfg: telegramOpenConfig,
+      actionParams: {
+        channel: "telegram",
+        target: "999999999",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+});
+
+describe("runMessageAction allowlist enforcement for Discord (plugin resolveTarget must check allowFrom)", () => {
+  // Discord has a plugin-level resolveTarget that normalizes targets but
+  // previously ignored allowFrom — verifying it now enforces the list.
+  const discordRestrictedConfig = {
+    channels: {
+      discord: {
+        allowFrom: ["111111111111111111"],
+      },
+    },
+  } as OpenClawConfig;
+
+  const discordWildcardConfig = {
+    channels: {
+      discord: {
+        allowFrom: ["*"],
+      },
+    },
+  } as OpenClawConfig;
+
+  const discordOpenConfig = {
+    channels: {
+      discord: {},
+    },
+  } as OpenClawConfig;
+
+  beforeEach(() => {
+    installChannelRuntimes({
+      includeDiscord: true,
+      includeTelegram: false,
+      includeWhatsApp: false,
+    });
+    setActivePluginRegistry(
+      createTestRegistry([
+        {
+          pluginId: "discord",
+          source: "test",
+          plugin: discordPlugin,
+        },
+      ]),
+    );
+  });
+
+  afterEach(() => {
+    setActivePluginRegistry(createTestRegistry([]));
+  });
+
+  it("blocks send to a discord user-DM target not in the allowFrom list", async () => {
+    await expect(
+      runDrySend({
+        cfg: discordRestrictedConfig,
+        actionParams: {
+          channel: "discord",
+          target: "user:999999999999999999",
+          message: "hello",
+        },
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
+  });
+
+  it("allows send to a discord target that is in the allowFrom list", async () => {
+    const result = await runDrySend({
+      cfg: discordRestrictedConfig,
+      actionParams: {
+        channel: "discord",
+        target: "user:111111111111111111",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows send when discord allowFrom contains wildcard", async () => {
+    const result = await runDrySend({
+      cfg: discordWildcardConfig,
+      actionParams: {
+        channel: "discord",
+        target: "channel:999999999999999999",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("allows send when discord allowFrom is empty (open access)", async () => {
+    const result = await runDrySend({
+      cfg: discordOpenConfig,
+      actionParams: {
+        channel: "discord",
+        target: "channel:999999999999999999",
+        message: "hello",
+      },
+    });
+    expect(result.kind).toBe("send");
+  });
+
+  it("normalizes bare numeric discord ID and enforces allowFrom", async () => {
+    // Bare numeric IDs are prefixed with "channel:" — allowFrom must still match.
+    await expect(
+      runDrySend({
+        cfg: discordRestrictedConfig,
+        actionParams: {
+          channel: "discord",
+          target: "999999999999999999",
+          message: "hello",
+        },
+      }),
+    ).rejects.toThrow(/Target not in allowlist/);
   });
 });
