@@ -19,7 +19,7 @@ function toolMsg(toolCallId: string, text: string): AgentMessage {
     isError: false,
     timestamp: Date.now(),
     content: [{ type: "text", text }],
-  } as AgentMessage;
+  } as unknown as AgentMessage;
 }
 
 describe("validateMistralTurns", () => {
