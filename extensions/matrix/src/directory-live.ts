@@ -39,6 +39,8 @@ async function fetchMatrixJson<T>(params: {
   method?: "GET" | "POST";
   body?: unknown;
 }): Promise<T> {
+  // The homeserver URL is operator-configured and trusted, so we allow private
+  // network targets (RFC1918/localhost) to support self-hosted Matrix instances.
   const { response: res, release } = await fetchWithSsrFGuard({
     url: `${params.homeserver}${params.path}`,
     init: {
@@ -49,6 +51,7 @@ async function fetchMatrixJson<T>(params: {
       },
       body: params.body ? JSON.stringify(params.body) : undefined,
     },
+    policy: { allowPrivateNetwork: true },
     auditContext: "matrix.directory",
   });
   try {
