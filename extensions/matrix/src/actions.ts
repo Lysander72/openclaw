@@ -66,10 +66,11 @@ export const matrixMessageActions: ChannelMessageActionAdapter = {
         required: true,
         allowEmpty: true,
       });
-      const mediaUrl = readStringParam(params, "media", { trim: false })
-        ?? readStringParam(params, "mediaUrl", { trim: false })
-        ?? readStringParam(params, "filePath", { trim: false })
-        ?? readStringParam(params, "path", { trim: false });
+      const mediaUrl =
+        readStringParam(params, "media", { trim: false }) ??
+        readStringParam(params, "mediaUrl", { trim: false }) ??
+        readStringParam(params, "filePath", { trim: false }) ??
+        readStringParam(params, "path", { trim: false });
       const replyTo = readStringParam(params, "replyTo");
       const threadId = readStringParam(params, "threadId");
       const asVoice = params.asVoice === true || params.audioAsVoice === true;
