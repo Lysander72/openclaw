@@ -306,11 +306,12 @@ export async function setByteplusApiKey(
 export async function setBailianApiKey(
   key: SecretInput,
   agentDir?: string,
-  options?: ApiKeyStorageOptions,
+  options?: ApiKeyStorageOptions & { baseUrl?: string },
 ) {
+  const metadata = options?.baseUrl ? { baseUrl: options.baseUrl } : undefined;
   upsertAuthProfile({
     profileId: "bailian:default",
-    credential: buildApiKeyCredential("bailian", key, undefined, options),
+    credential: buildApiKeyCredential("bailian", key, metadata, options),
     agentDir: resolveAuthAgentDir(agentDir),
   });
 }

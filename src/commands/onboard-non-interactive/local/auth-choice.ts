@@ -471,12 +471,51 @@ export async function applyNonInteractiveAuthChoice(params: {
     return applyPrimaryModel(nextConfig, "byteplus-plan/ark-code-latest");
   }
 
-  if (authChoice === "bailian-api-key") {
+  // Bailian (Alibaba Cloud) - 5 auth choices for different modes and regions
+  if (
+    authChoice === "bailian-payg-cn" ||
+    authChoice === "bailian-payg-intl" ||
+    authChoice === "bailian-payg-us" ||
+    authChoice === "bailian-coding-cn" ||
+    authChoice === "bailian-coding-intl"
+  ) {
+    let flagName: string;
+    let flagValue: string | undefined;
+    let baseUrl: string;
+
+    switch (authChoice) {
+      case "bailian-payg-cn":
+        flagName = "--bailian-payg-cn-api-key";
+        flagValue = opts.bailianPaygCnApiKey;
+        baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+        break;
+      case "bailian-payg-intl":
+        flagName = "--bailian-payg-intl-api-key";
+        flagValue = opts.bailianPaygIntlApiKey;
+        baseUrl = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+        break;
+      case "bailian-payg-us":
+        flagName = "--bailian-payg-us-api-key";
+        flagValue = opts.bailianPaygUsApiKey;
+        baseUrl = "https://dashscope-us.aliyuncs.com/compatible-mode/v1";
+        break;
+      case "bailian-coding-cn":
+        flagName = "--bailian-coding-cn-api-key";
+        flagValue = opts.bailianCodingCnApiKey;
+        baseUrl = "https://coding.dashscope.aliyuncs.com/v1";
+        break;
+      case "bailian-coding-intl":
+        flagName = "--bailian-coding-intl-api-key";
+        flagValue = opts.bailianCodingIntlApiKey;
+        baseUrl = "https://coding-intl.dashscope.aliyuncs.com/v1";
+        break;
+    }
+
     const resolved = await resolveApiKey({
       provider: "bailian",
       cfg: baseConfig,
-      flagValue: opts.bailianApiKey,
-      flagName: "--bailian-api-key",
+      flagValue,
+      flagName,
       envVar: "DASHSCOPE_API_KEY",
       runtime,
     });
@@ -485,7 +524,7 @@ export async function applyNonInteractiveAuthChoice(params: {
     }
     if (
       !(await maybeSetResolvedApiKey(resolved, (value) =>
-        setBailianApiKey(value, undefined, apiKeyStorageOptions),
+        setBailianApiKey(value, undefined, { ...apiKeyStorageOptions, baseUrl }),
       ))
     ) {
       return null;

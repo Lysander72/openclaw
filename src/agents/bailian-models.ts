@@ -7,14 +7,21 @@ import type { ModelDefinitionConfig } from "../config/types.js";
  * Authentication requires a DashScope API Key (DASHSCOPE_API_KEY).
  *
  * Endpoints:
- * - China (Beijing): https://bailian.aliyuncs.com/compatible-mode/v1
- * - International (Singapore): https://bailian-intl.aliyuncs.com/compatible-mode/v1
- * - US (Virginia): https://bailian-us.aliyuncs.com/compatible-mode/v1
+ * - Pay-as-you-go China (Beijing): https://dashscope.aliyuncs.com/compatible-mode/v1
+ * - Pay-as-you-go International (Singapore): https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+ * - Pay-as-you-go US (Virginia): https://dashscope-us.aliyuncs.com/compatible-mode/v1
+ * - Coding Plan China: https://coding.dashscope.aliyuncs.com/v1
+ * - Coding Plan International: https://coding-intl.dashscope.aliyuncs.com/v1
  */
 
-export const BAILIAN_BASE_URL_CN = "https://bailian.aliyuncs.com/compatible-mode/v1";
-export const BAILIAN_BASE_URL_INTL = "https://bailian-intl.aliyuncs.com/compatible-mode/v1";
-export const BAILIAN_BASE_URL_US = "https://bailian-us.aliyuncs.com/compatible-mode/v1";
+// Pay-as-you-go endpoints
+export const BAILIAN_PAYG_BASE_URL_CN = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+export const BAILIAN_PAYG_BASE_URL_INTL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+export const BAILIAN_PAYG_BASE_URL_US = "https://dashscope-us.aliyuncs.com/compatible-mode/v1";
+
+// Coding Plan endpoints
+export const BAILIAN_CODING_BASE_URL_CN = "https://coding.dashscope.aliyuncs.com/v1";
+export const BAILIAN_CODING_BASE_URL_INTL = "https://coding-intl.dashscope.aliyuncs.com/v1";
 
 /**
  * Default model for Bailian provider.
@@ -29,10 +36,10 @@ export const BAILIAN_DEFAULT_MODEL_REF = `bailian/${BAILIAN_DEFAULT_MODEL_ID}`;
  * Source: https://help.aliyun.com/zh/model-studio/pricing
  */
 export const BAILIAN_DEFAULT_COST = {
-  input: 0.002,    // $0.002 per 1K tokens (input)
-  output: 0.006,   // $0.006 per 1K tokens (output)
-  cacheRead: 0.0005,  // $0.0005 per 1K tokens (cache read)
-  cacheWrite: 0.001,  // $0.001 per 1K tokens (cache write)
+  input: 0.002, // $0.002 per 1K tokens (input)
+  output: 0.006, // $0.006 per 1K tokens (output)
+  cacheRead: 0.0005, // $0.0005 per 1K tokens (cache read)
+  cacheWrite: 0.001, // $0.001 per 1K tokens (cache write)
 };
 
 /**

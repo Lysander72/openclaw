@@ -1,3 +1,10 @@
+import {
+  BAILIAN_PAYG_BASE_URL_CN,
+  BAILIAN_PAYG_BASE_URL_INTL,
+  BAILIAN_PAYG_BASE_URL_US,
+  BAILIAN_CODING_BASE_URL_CN,
+  BAILIAN_CODING_BASE_URL_INTL,
+} from "../agents/bailian-models.js";
 import { normalizeApiKeyInput, validateApiKeyInput } from "./auth-choice.api-key.js";
 import {
   ensureApiKeyFromOptionEnvOrPrompt,
@@ -5,42 +12,86 @@ import {
 } from "./auth-choice.apply-helpers.js";
 import type { ApplyAuthChoiceParams, ApplyAuthChoiceResult } from "./auth-choice.apply.js";
 import { applyPrimaryModel } from "./model-picker.js";
-import { applyAuthProfileConfig, setBailianApiKey, BAILIAN_DEFAULT_MODEL_REF } from "./onboard-auth.js";
+import { applyAuthProfileConfig, setBailianApiKey } from "./onboard-auth.js";
 
 /** Default model for Bailian auth onboarding. */
-export const BAILIAN_DEFAULT_MODEL = BAILIAN_DEFAULT_MODEL_REF;
+export const BAILIAN_DEFAULT_MODEL_REF = "bailian/qwen3-coder-plus";
 
 export async function applyAuthChoiceBailian(
   params: ApplyAuthChoiceParams,
 ): Promise<ApplyAuthChoiceResult | null> {
-  if (params.authChoice !== "bailian-api-key") {
-    return null;
+  const { authChoice, opts, config, prompter, agentDir } = params;
+
+  // Determine which auth choice we're handling
+  let apiKeyOption: keyof typeof opts;
+  let envLabel: string;
+  let promptMessage: string;
+  let baseUrl: string;
+
+  switch (authChoice) {
+    case "bailian-payg-cn":
+      apiKeyOption = "bailianPaygCnApiKey";
+      envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go China)";
+      promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (China) API key";
+      baseUrl = BAILIAN_PAYG_BASE_URL_CN;
+      break;
+    case "bailian-payg-intl":
+      apiKeyOption = "bailianPaygIntlApiKey";
+      envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go International)";
+      promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (International) API key";
+      baseUrl = BAILIAN_PAYG_BASE_URL_INTL;
+      break;
+    case "bailian-payg-us":
+      apiKeyOption = "bailianPaygUsApiKey";
+      envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go US)";
+      promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (US) API key";
+      baseUrl = BAILIAN_PAYG_BASE_URL_US;
+      break;
+    case "bailian-coding-cn":
+      apiKeyOption = "bailianCodingCnApiKey";
+      envLabel = "DASHSCOPE_API_KEY (Coding Plan China)";
+      promptMessage = "Enter Alibaba Cloud Bailian Coding Plan (China) API key";
+      baseUrl = BAILIAN_CODING_BASE_URL_CN;
+      break;
+    case "bailian-coding-intl":
+      apiKeyOption = "bailianCodingIntlApiKey";
+      envLabel = "DASHSCOPE_API_KEY (Coding Plan International)";
+      promptMessage = "Enter Alibaba Cloud Bailian Coding Plan (International) API key";
+      baseUrl = BAILIAN_CODING_BASE_URL_INTL;
+      break;
+    default:
+      return null;
   }
 
-  const requestedSecretInputMode = normalizeSecretInputModeInput(params.opts?.secretInputMode);
+  const requestedSecretInputMode = normalizeSecretInputModeInput(opts?.secretInputMode);
+  const apiKeyValue = opts[apiKeyOption];
+
   await ensureApiKeyFromOptionEnvOrPrompt({
-    token: params.opts?.bailianApiKey,
+    token: apiKeyValue,
     tokenProvider: "bailian",
     secretInputMode: requestedSecretInputMode,
-    config: params.config,
+    config,
     expectedProviders: ["bailian"],
     provider: "bailian",
-    envLabel: "DASHSCOPE_API_KEY",
-    promptMessage: "Enter Alibaba Cloud Bailian (DashScope) API key",
+    envLabel,
+    promptMessage,
     normalize: normalizeApiKeyInput,
     validate: validateApiKeyInput,
-    prompter: params.prompter,
+    prompter,
     setCredential: async (apiKey, mode) =>
-      setBailianApiKey(apiKey, params.agentDir, { secretInputMode: mode }),
+      setBailianApiKey(apiKey, agentDir, { secretInputMode: mode, baseUrl }),
   });
-  const configWithAuth = applyAuthProfileConfig(params.config, {
+
+  const configWithAuth = applyAuthProfileConfig(config, {
     profileId: "bailian:default",
     provider: "bailian",
     mode: "api_key",
   });
-  const configWithModel = applyPrimaryModel(configWithAuth, BAILIAN_DEFAULT_MODEL);
+
+  const configWithModel = applyPrimaryModel(configWithAuth, BAILIAN_DEFAULT_MODEL_REF);
+
   return {
     config: configWithModel,
-    agentModelOverride: BAILIAN_DEFAULT_MODEL,
+    agentModelOverride: BAILIAN_DEFAULT_MODEL_REF,
   };
 }

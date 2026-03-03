@@ -49,7 +49,11 @@ export type AuthChoice =
   | "volcengine-api-key"
   | "byteplus-api-key"
   | "qianfan-api-key"
-  | "bailian-api-key"
+  | "bailian-payg-cn"
+  | "bailian-payg-intl"
+  | "bailian-payg-us"
+  | "bailian-coding-cn"
+  | "bailian-coding-intl"
   | "custom-api-key"
   | "skip";
 export type AuthChoiceGroupId =
@@ -136,7 +140,11 @@ export type OnboardOptions = {
   xaiApiKey?: string;
   volcengineApiKey?: string;
   byteplusApiKey?: string;
-  bailianApiKey?: string;
+  bailianPaygCnApiKey?: string;
+  bailianPaygIntlApiKey?: string;
+  bailianPaygUsApiKey?: string;
+  bailianCodingCnApiKey?: string;
+  bailianCodingIntlApiKey?: string;
   qianfanApiKey?: string;
   customBaseUrl?: string;
   customApiKey?: string;
