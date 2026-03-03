@@ -30,7 +30,7 @@ const LAZY_LOCALE_REGISTRY: Record<LazyLocale, LazyLocaleRegistration> = {
     loader: () => import("../locales/de.ts"),
   },
   es: {
-    exportName: "de",
+    exportName: "es",
     loader: () => import("../locales/es.ts"),
   },
 };
