@@ -683,16 +683,17 @@ async function injectMediaImagesIntoHistory(messages: unknown[]): Promise<unknow
         return TOOL_USE_TYPES.has(k);
       });
       if (hasText && !hasToolUse) {
-        // Deduplicate by base64 prefix before budget trimming — catches the
-        // same image loaded via different strategies (e.g. MEDIA: path vs
+        // Deduplicate by full base64 content before budget trimming — catches
+        // the same image loaded via different strategies (e.g. MEDIA: path vs
         // exec tool_use) where the resolved path string differs but the
-        // underlying file content is identical.
+        // underlying file content is identical.  Uses full string as key
+        // (Set stores a reference, not a copy) to avoid prefix collisions
+        // across images with identical headers/dimensions.
         const seen64 = new Set<string>();
         const deduped: typeof pendingImages = [];
         for (const img of pendingImages) {
-          const key = img.data.slice(0, 64);
-          if (!seen64.has(key)) {
-            seen64.add(key);
+          if (!seen64.has(img.data)) {
+            seen64.add(img.data);
             deduped.push(img);
           }
         }
