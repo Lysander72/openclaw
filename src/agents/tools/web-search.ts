@@ -1266,7 +1266,6 @@ async function runWebSearch(params: {
   geminiModel?: string;
   kimiBaseUrl?: string;
   kimiModel?: string;
-  exaNumResults?: number;
   exaHighlightsMaxChars?: number;
 }): Promise<Record<string, unknown>> {
   const cacheKey = normalizeCacheKey(
@@ -1279,7 +1278,7 @@ async function runWebSearch(params: {
           : params.provider === "gemini"
             ? `${params.provider}:${params.query}:${params.geminiModel ?? DEFAULT_GEMINI_MODEL}`
             : params.provider === "exa"
-              ? `${params.provider}:${params.query}:${params.exaNumResults ?? DEFAULT_EXA_NUM_RESULTS}:${params.exaHighlightsMaxChars ?? DEFAULT_EXA_HIGHLIGHTS_MAX_CHARS}`
+              ? `${params.provider}:${params.query}:${params.count}:${params.exaHighlightsMaxChars ?? DEFAULT_EXA_HIGHLIGHTS_MAX_CHARS}`
               : `${params.provider}:${params.query}:${params.grokModel ?? DEFAULT_GROK_MODEL}:${String(params.grokInlineCitations ?? false)}`,
   );
   const cached = readCache(SEARCH_CACHE, cacheKey);
@@ -1402,7 +1401,7 @@ async function runWebSearch(params: {
     const { results, citations } = await runExaSearch({
       query: params.query,
       apiKey: params.apiKey,
-      numResults: params.exaNumResults ?? DEFAULT_EXA_NUM_RESULTS,
+      numResults: params.count,
       highlightsMaxChars: params.exaHighlightsMaxChars ?? DEFAULT_EXA_HIGHLIGHTS_MAX_CHARS,
       timeoutSeconds: params.timeoutSeconds,
     });
@@ -1555,7 +1554,9 @@ export function createWebSearchTool(options?: {
       const params = args as Record<string, unknown>;
       const query = readStringParam(params, "query", { required: true });
       const count =
-        readNumberParam(params, "count", { integer: true }) ?? search?.maxResults ?? undefined;
+        readNumberParam(params, "count", { integer: true }) ??
+        search?.maxResults ??
+        (provider === "exa" ? resolveExaNumResults(exaConfig) : undefined);
       const country = readStringParam(params, "country");
       const rawSearchLang = readStringParam(params, "search_lang");
       const rawUiLang = readStringParam(params, "ui_lang");
@@ -1619,7 +1620,6 @@ export function createWebSearchTool(options?: {
         geminiModel: resolveGeminiModel(geminiConfig),
         kimiBaseUrl: resolveKimiBaseUrl(kimiConfig),
         kimiModel: resolveKimiModel(kimiConfig),
-        exaNumResults: resolveExaNumResults(exaConfig),
         exaHighlightsMaxChars: resolveExaHighlightsMaxChars(exaConfig),
       });
       return jsonResult(result);
