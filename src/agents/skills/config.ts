@@ -80,6 +80,11 @@ export function shouldIncludeSkill(params: {
   if (skillConfig?.enabled === false) {
     return false;
   }
+  // Force-include: skip runtime eligibility (requires.bins, etc.) but
+  // still respect the bundled allowlist.  (#32752)
+  if (skillConfig?.enabled === true) {
+    return isBundledSkillAllowed(entry, allowBundled);
+  }
   if (!isBundledSkillAllowed(entry, allowBundled)) {
     return false;
   }
