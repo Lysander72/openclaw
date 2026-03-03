@@ -4,6 +4,7 @@ import type {
   ChannelThreadingToolContext,
 } from "../../channels/plugins/types.js";
 import type { OpenClawConfig } from "../../config/config.js";
+import { normalizeOptionalAccountId } from "../../routing/account-id.js";
 import {
   getChannelMessageAdapter,
   type CrossContextComponentsBuilder,
@@ -38,24 +39,11 @@ const CONTEXT_MARKER_ACTIONS = new Set<ChannelMessageActionName>([
   "sticker",
 ]);
 
-function resolveContextGuardTarget(
-  action: ChannelMessageActionName,
-  params: Record<string, unknown>,
-): string | undefined {
-  if (!CONTEXT_GUARDED_ACTIONS.has(action)) {
-    return undefined;
-  }
-
-  if (action === "thread-reply" || action === "thread-create") {
-    if (typeof params.channelId === "string") {
-      return params.channelId;
-    }
-    if (typeof params.to === "string") {
-      return params.to;
-    }
-    return undefined;
-  }
-
+/**
+ * Extracts the destination target from action args regardless of action type.
+ * Used by the read-only source guard, which must block ANY action targeting the source.
+ */
+function resolveActionTarget(params: Record<string, unknown>): string | undefined {
   if (typeof params.to === "string") {
     return params.to;
   }
@@ -63,6 +51,20 @@ function resolveContextGuardTarget(
     return params.channelId;
   }
   return undefined;
+}
+
+/**
+ * Extracts the destination target for cross-context policy checks.
+ * Only resolves for send-family actions (CONTEXT_GUARDED_ACTIONS).
+ */
+function resolveContextGuardTarget(
+  action: ChannelMessageActionName,
+  params: Record<string, unknown>,
+): string | undefined {
+  if (!CONTEXT_GUARDED_ACTIONS.has(action)) {
+    return undefined;
+  }
+  return resolveActionTarget(params);
 }
 
 function normalizeTarget(channel: ChannelId, raw: string): string | undefined {
@@ -92,12 +94,42 @@ export function enforceCrossContextPolicy(params: {
   args: Record<string, unknown>;
   toolContext?: ChannelThreadingToolContext;
   cfg: OpenClawConfig;
+  accountId?: string | null;
 }): void {
-  const currentTarget = params.toolContext?.currentChannelId?.trim();
-  if (!currentTarget) {
+  // Read-only source guard: runs for EVERY action, not just send-family.
+  // If we have a read-only source and the action targets it, block unconditionally.
+  const readOnlySource = params.toolContext?.readOnlySource;
+  if (readOnlySource) {
+    const readOnlySourceChannel =
+      typeof readOnlySource.channel === "string" ? readOnlySource.channel.trim().toLowerCase() : "";
+    const readOnlySourceTo = typeof readOnlySource.to === "string" ? readOnlySource.to.trim() : "";
+    if (readOnlySourceChannel && readOnlySourceTo && readOnlySourceChannel === params.channel) {
+      const actionTarget = resolveActionTarget(params.args);
+      const normalizedSource = normalizeTarget(params.channel, readOnlySourceTo);
+      const normalizedAction = actionTarget
+        ? normalizeTarget(params.channel, actionTarget)
+        : undefined;
+      if (normalizedSource && normalizedAction && normalizedSource === normalizedAction) {
+        const sourceAccountId = normalizeOptionalAccountId(readOnlySource.accountId);
+        const targetAccountId = normalizeOptionalAccountId(params.accountId);
+        const accountMatches =
+          !sourceAccountId || !targetAccountId || sourceAccountId === targetAccountId;
+        if (accountMatches) {
+          throw new Error("Source channel is read-only; send to relay destination only.");
+        }
+      }
+    }
+  }
+
+  // Cross-context policy: only applies to send-family actions.
+  if (!CONTEXT_GUARDED_ACTIONS.has(params.action)) {
     return;
   }
-  if (!CONTEXT_GUARDED_ACTIONS.has(params.action)) {
+
+  const target = resolveContextGuardTarget(params.action, params.args);
+
+  const currentTarget = params.toolContext?.currentChannelId?.trim();
+  if (!currentTarget) {
     return;
   }
 
@@ -124,7 +156,6 @@ export function enforceCrossContextPolicy(params: {
     return;
   }
 
-  const target = resolveContextGuardTarget(params.action, params.args);
   if (!target) {
     return;
   }

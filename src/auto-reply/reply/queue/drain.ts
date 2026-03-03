@@ -3,9 +3,7 @@ import {
   buildCollectPrompt,
   beginQueueDrain,
   clearQueueSummaryState,
-  drainCollectQueueStep,
   drainNextQueueItem,
-  hasCrossChannelItems,
   previewQueueSummaryPrompt,
   waitForQueueDebounce,
 } from "../../../utils/queue-helpers.js";
@@ -32,26 +30,61 @@ export function kickFollowupDrainIfIdle(key: string): void {
 
 type OriginRoutingMetadata = Pick<
   FollowupRun,
-  "originatingChannel" | "originatingTo" | "originatingAccountId" | "originatingThreadId"
+  | "relayMode"
+  | "relayOutput"
+  | "originatingChannel"
+  | "originatingTo"
+  | "originatingAccountId"
+  | "originatingThreadId"
 >;
 
 function resolveOriginRoutingMetadata(items: FollowupRun[]): OriginRoutingMetadata {
+  // Pick a single authoritative item for relay fields so we never mix
+  // relayMode from one queued item with relayOutput from another.
+  const relayItem = items.find((item) => item.relayMode);
   return {
-    originatingChannel: items.find((item) => item.originatingChannel)?.originatingChannel,
-    originatingTo: items.find((item) => item.originatingTo)?.originatingTo,
-    originatingAccountId: items.find((item) => item.originatingAccountId)?.originatingAccountId,
+    relayMode: relayItem?.relayMode,
+    relayOutput: relayItem?.relayOutput,
+    originatingChannel:
+      relayItem?.originatingChannel ??
+      items.find((item) => item.originatingChannel)?.originatingChannel,
+    originatingTo:
+      relayItem?.originatingTo ?? items.find((item) => item.originatingTo)?.originatingTo,
+    originatingAccountId:
+      relayItem?.originatingAccountId ??
+      items.find((item) => item.originatingAccountId)?.originatingAccountId,
     // Support both number (Telegram topic) and string (Slack thread_ts) thread IDs.
-    originatingThreadId: items.find(
-      (item) => item.originatingThreadId != null && item.originatingThreadId !== "",
-    )?.originatingThreadId,
+    originatingThreadId:
+      relayItem?.originatingThreadId ??
+      items.find((item) => item.originatingThreadId != null && item.originatingThreadId !== "")
+        ?.originatingThreadId,
   };
 }
 
 function resolveCrossChannelKey(item: FollowupRun): { cross?: true; key?: string } {
+  if (item.relayMode === "read-only") {
+    const channel = item.relayOutput?.channel;
+    const to = item.relayOutput?.to;
+    const accountId = item.relayOutput?.accountId;
+    const threadId = item.relayOutput?.threadId;
+    if (!channel && !to && !accountId && (threadId == null || threadId === "")) {
+      return { cross: true };
+    }
+    if (!isRoutableChannel(channel) || !to) {
+      return { cross: true };
+    }
+    const threadKey = threadId != null && threadId !== "" ? String(threadId) : "";
+    return {
+      key: ["relay", channel, to, accountId || "", threadKey].join("|"),
+    };
+  }
+
   const { originatingChannel: channel, originatingTo: to, originatingAccountId: accountId } = item;
   const threadId = item.originatingThreadId;
   if (!channel && !to && !accountId && (threadId == null || threadId === "")) {
-    return {};
+    return {
+      key: ["origin", "", "", "", ""].join("|"),
+    };
   }
   if (!isRoutableChannel(channel) || !to) {
     return { cross: true };
@@ -59,8 +92,52 @@ function resolveCrossChannelKey(item: FollowupRun): { cross?: true; key?: string
   // Support both number (Telegram topic IDs) and string (Slack thread_ts) thread IDs.
   const threadKey = threadId != null && threadId !== "" ? String(threadId) : "";
   return {
-    key: [channel, to, accountId || "", threadKey].join("|"),
+    key: ["origin", channel, to, accountId || "", threadKey].join("|"),
   };
+}
+
+type FollowupCollectGroup = {
+  key: string;
+  items: FollowupRun[];
+  collectable: boolean;
+};
+
+function resolveCollectGroups(items: FollowupRun[]): FollowupCollectGroup[] {
+  const groups: FollowupCollectGroup[] = [];
+  let currentGroup: FollowupCollectGroup | undefined;
+  for (const [index, item] of items.entries()) {
+    const resolved = resolveCrossChannelKey(item);
+    const collectable = Boolean(resolved.key && !resolved.cross);
+    const key = collectable
+      ? (resolved.key ?? `single|${index}|${item.enqueuedAt}`)
+      : `single|${index}|${item.enqueuedAt}`;
+
+    // Preserve FIFO across destinations by only collecting contiguous runs.
+    if (currentGroup && currentGroup.collectable && collectable && currentGroup.key === key) {
+      currentGroup.items.push(item);
+      continue;
+    }
+    if (currentGroup) {
+      groups.push(currentGroup);
+    }
+    currentGroup = { key, items: [item], collectable };
+  }
+  if (currentGroup) {
+    groups.push(currentGroup);
+  }
+  return groups;
+}
+
+function removeDrainedItems(items: FollowupRun[], drained: FollowupRun[]) {
+  if (drained.length === 0) {
+    return;
+  }
+  const drainedSet = new Set(drained);
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (drainedSet.has(items[index])) {
+      items.splice(index, 1);
+    }
+  }
 }
 
 export function scheduleFollowupDrain(
@@ -76,43 +153,64 @@ export function scheduleFollowupDrain(
   FOLLOWUP_RUN_CALLBACKS.set(key, runFollowup);
   void (async () => {
     try {
-      const collectState = { forceIndividualCollect: false };
+      // Snapshot routing metadata while items exist so overflow-only
+      // summary followups still carry relay/origin routing context.
+      let lastKnownRouting: OriginRoutingMetadata | undefined;
       while (queue.items.length > 0 || queue.droppedCount > 0) {
         await waitForQueueDebounce(queue);
+        if (queue.items.length > 0) {
+          lastKnownRouting = resolveOriginRoutingMetadata(queue.items);
+        }
         if (queue.mode === "collect") {
-          // Once the batch is mixed, never collect again within this drain.
-          // Prevents “collect after shift” collapsing different targets.
-          //
-          // Debug: `pnpm test src/auto-reply/reply/reply-flow.test.ts`
-          // Check if messages span multiple channels.
-          // If so, process individually to preserve per-message routing.
-          const isCrossChannel = hasCrossChannelItems(queue.items, resolveCrossChannelKey);
-
-          const collectDrainResult = await drainCollectQueueStep({
-            collectState,
-            isCrossChannel,
-            items: queue.items,
-            run: runFollowup,
-          });
-          if (collectDrainResult === "empty") {
-            break;
-          }
-          if (collectDrainResult === "drained") {
+          const groups = resolveCollectGroups(queue.items);
+          const currentGroup = groups[0];
+          if (!currentGroup) {
+            // Items exhausted but overflow summary may be pending (droppedCount > 0).
+            // Emit summary to prevent infinite re-schedule — matches main's batch
+            // fallthrough that naturally handles empty items + pending summary.
+            const summary = previewQueueSummaryPrompt({ state: queue, noun: "message" });
+            if (!summary) {
+              break;
+            }
+            const run = queue.lastRun;
+            if (!run) {
+              break;
+            }
+            const prompt = buildCollectPrompt({
+              title: "[Queued messages while agent was busy]",
+              items: [] as FollowupRun[],
+              summary,
+              renderItem: (item, idx) => `---\nQueued #${idx + 1}\n${item.prompt}`.trim(),
+            });
+            await runFollowup({
+              prompt,
+              run,
+              enqueuedAt: Date.now(),
+              ...lastKnownRouting,
+            });
+            clearQueueSummaryState(queue);
             continue;
           }
 
-          const items = queue.items.slice();
           const summary = previewQueueSummaryPrompt({ state: queue, noun: "message" });
-          const run = items.at(-1)?.run ?? queue.lastRun;
+          const shouldCollectGroup = currentGroup.collectable && currentGroup.items.length > 1;
+          if (!shouldCollectGroup && !summary) {
+            if (!(await drainNextQueueItem(queue.items, runFollowup))) {
+              break;
+            }
+            continue;
+          }
+
+          const run = currentGroup.items.at(-1)?.run ?? queue.lastRun;
           if (!run) {
             break;
           }
 
-          const routing = resolveOriginRoutingMetadata(items);
+          const routing = resolveOriginRoutingMetadata(currentGroup.items);
 
           const prompt = buildCollectPrompt({
             title: "[Queued messages while agent was busy]",
-            items,
+            items: currentGroup.items,
             summary,
             renderItem: (item, idx) => `---\nQueued #${idx + 1}\n${item.prompt}`.trim(),
           });
@@ -122,7 +220,7 @@ export function scheduleFollowupDrain(
             enqueuedAt: Date.now(),
             ...routing,
           });
-          queue.items.splice(0, items.length);
+          removeDrainedItems(queue.items, currentGroup.items);
           if (summary) {
             clearQueueSummaryState(queue);
           }
@@ -145,6 +243,8 @@ export function scheduleFollowupDrain(
                 originatingTo: item.originatingTo,
                 originatingAccountId: item.originatingAccountId,
                 originatingThreadId: item.originatingThreadId,
+                relayMode: item.relayMode,
+                relayOutput: item.relayOutput,
               });
             }))
           ) {

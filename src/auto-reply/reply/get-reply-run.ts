@@ -18,10 +18,11 @@ import {
 import { logVerbose } from "../../globals.js";
 import { clearCommandLane, getQueueSize } from "../../process/command-queue.js";
 import { normalizeMainKey } from "../../routing/session-key.js";
+import { resolveSessionRelayRoute } from "../../sessions/relay-routing.js";
 import { isReasoningTagProvider } from "../../utils/provider-utils.js";
 import { hasControlCommand } from "../command-detection.js";
 import { buildInboundMediaNote } from "../media-note.js";
-import type { MsgContext, TemplateContext } from "../templating.js";
+import type { MsgContext, OriginatingChannelType, TemplateContext } from "../templating.js";
 import {
   type ElevatedLevel,
   formatXHighModelHint,
@@ -459,15 +460,52 @@ export async function runPreparedReply(
     isNewSession,
   });
   const authProfileIdSource = sessionEntry?.authProfileOverrideSource;
+  const relayRoute = resolveSessionRelayRoute({
+    cfg,
+    sessionKey,
+    channel: resolveOriginMessageProvider({
+      originatingChannel: ctx.OriginatingChannel ?? sessionCtx.OriginatingChannel,
+      provider: ctx.Surface ?? ctx.Provider ?? sessionCtx.Provider,
+    }),
+    chatType: ctx.ChatType ?? sessionCtx.ChatType,
+    source: {
+      to: ctx.OriginatingTo ?? sessionCtx.OriginatingTo ?? sessionCtx.To,
+      accountId: ctx.AccountId ?? sessionCtx.AccountId,
+      threadId: ctx.MessageThreadId,
+    },
+  });
+
+  // Fail closed: config says read-only but relay target is unresolvable/ambiguous.
+  // Drop all delivery — never fall back to source channel.
+  if (relayRoute.mode === "read-only-blocked") {
+    logVerbose(
+      `get-reply-run: read-only relay target unresolvable for session ${sessionKey}; dropping message (fail-closed)`,
+    );
+    typing.cleanup();
+    return undefined;
+  }
+
   const followupRun = {
     prompt: queuedBody,
     messageId: sessionCtx.MessageSidFull ?? sessionCtx.MessageSid,
     summaryLine: baseBodyTrimmedRaw,
     enqueuedAt: Date.now(),
+    relayMode: relayRoute.mode,
+    relayOutput:
+      relayRoute.mode === "read-only"
+        ? {
+            channel: relayRoute.target.channel as OriginatingChannelType,
+            to: relayRoute.target.to,
+            accountId: relayRoute.target.accountId,
+            threadId: relayRoute.target.threadId,
+          }
+        : undefined,
     // Originating channel for reply routing.
-    originatingChannel: ctx.OriginatingChannel,
-    originatingTo: ctx.OriginatingTo,
-    originatingAccountId: ctx.AccountId,
+    // Use the same fallback chains as resolveSessionRelayRoute (line 466-473)
+    // so the read-only source guard sees the same resolved values.
+    originatingChannel: ctx.OriginatingChannel ?? sessionCtx.OriginatingChannel,
+    originatingTo: ctx.OriginatingTo ?? sessionCtx.OriginatingTo ?? sessionCtx.To,
+    originatingAccountId: ctx.AccountId ?? sessionCtx.AccountId,
     originatingThreadId: ctx.MessageThreadId,
     originatingChatType: ctx.ChatType,
     run: {
