@@ -38,7 +38,7 @@ export function createMatrixRoomInfoResolver(client: MatrixClient) {
       // ignore
     }
     const info: CachedRoomInfo = { name, canonicalAlias, altAliases, cachedAt: Date.now() };
-    if (roomInfoCache.size >= ROOM_INFO_CACHE_MAX_SIZE) {
+    if (!roomInfoCache.has(roomId) && roomInfoCache.size >= ROOM_INFO_CACHE_MAX_SIZE) {
       const firstKey = roomInfoCache.keys().next().value;
       if (firstKey !== undefined) {
         roomInfoCache.delete(firstKey);
