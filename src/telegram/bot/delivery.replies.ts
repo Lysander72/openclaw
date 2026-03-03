@@ -7,6 +7,7 @@ import { danger, logVerbose } from "../../globals.js";
 import { formatErrorMessage } from "../../infra/errors.js";
 import { buildOutboundMediaLoadOptions } from "../../media/load-options.js";
 import { isGifMedia, kindFromMime } from "../../media/mime.js";
+import { runOutboundMessageHook } from "../../plugins/outbound-hook.js";
 import type { RuntimeEnv } from "../../runtime.js";
 import { loadWebMedia } from "../../web/media.js";
 import type { TelegramInlineButtons } from "../button-types.js";
@@ -451,6 +452,19 @@ export async function deliverReplies(params: {
     tableMode: params.tableMode,
   });
   for (const reply of params.replies) {
+    // Run message_sending plugin hook (may modify content or cancel).
+    if (reply?.text) {
+      const hookResult = await runOutboundMessageHook({
+        to: params.chatId,
+        content: reply.text,
+        channel: "telegram",
+      });
+      if (hookResult === null) {
+        continue; // Plugin cancelled this reply.
+      }
+      reply.text = hookResult.content;
+    }
+
     const hasMedia = Boolean(reply?.mediaUrl) || (reply?.mediaUrls?.length ?? 0) > 0;
     if (!reply?.text && !hasMedia) {
       if (reply?.audioAsVoice) {
