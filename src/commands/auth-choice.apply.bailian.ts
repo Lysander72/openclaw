@@ -4,6 +4,7 @@ import {
   BAILIAN_PAYG_BASE_URL_US,
   BAILIAN_CODING_BASE_URL_CN,
   BAILIAN_CODING_BASE_URL_INTL,
+  BAILIAN_DEFAULT_MODEL_REF,
 } from "../agents/bailian-models.js";
 import { normalizeApiKeyInput, validateApiKeyInput } from "./auth-choice.api-key.js";
 import {
@@ -13,9 +14,6 @@ import {
 import type { ApplyAuthChoiceParams, ApplyAuthChoiceResult } from "./auth-choice.apply.js";
 import { applyPrimaryModel } from "./model-picker.js";
 import { applyAuthProfileConfig, setBailianApiKey } from "./onboard-auth.js";
-
-/** Default model for Bailian auth onboarding. */
-export const BAILIAN_DEFAULT_MODEL_REF = "bailian/qwen3.5-coder-plus";
 
 export async function applyAuthChoiceBailian(
   params: ApplyAuthChoiceParams,

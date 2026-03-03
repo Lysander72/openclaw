@@ -1,4 +1,11 @@
 import { upsertAuthProfile } from "../../../agents/auth-profiles.js";
+import {
+  BAILIAN_PAYG_BASE_URL_CN,
+  BAILIAN_PAYG_BASE_URL_INTL,
+  BAILIAN_PAYG_BASE_URL_US,
+  BAILIAN_CODING_BASE_URL_CN,
+  BAILIAN_CODING_BASE_URL_INTL,
+} from "../../../agents/bailian-models.js";
 import { normalizeProviderId } from "../../../agents/model-selection.js";
 import { parseDurationMs } from "../../../cli/parse-duration.js";
 import type { OpenClawConfig } from "../../../config/config.js";
@@ -487,27 +494,27 @@ export async function applyNonInteractiveAuthChoice(params: {
       case "bailian-payg-cn":
         flagName = "--bailian-payg-cn-api-key";
         flagValue = opts.bailianPaygCnApiKey;
-        baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+        baseUrl = BAILIAN_PAYG_BASE_URL_CN;
         break;
       case "bailian-payg-intl":
         flagName = "--bailian-payg-intl-api-key";
         flagValue = opts.bailianPaygIntlApiKey;
-        baseUrl = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+        baseUrl = BAILIAN_PAYG_BASE_URL_INTL;
         break;
       case "bailian-payg-us":
         flagName = "--bailian-payg-us-api-key";
         flagValue = opts.bailianPaygUsApiKey;
-        baseUrl = "https://dashscope-us.aliyuncs.com/compatible-mode/v1";
+        baseUrl = BAILIAN_PAYG_BASE_URL_US;
         break;
       case "bailian-coding-cn":
         flagName = "--bailian-coding-cn-api-key";
         flagValue = opts.bailianCodingCnApiKey;
-        baseUrl = "https://coding.dashscope.aliyuncs.com/v1";
+        baseUrl = BAILIAN_CODING_BASE_URL_CN;
         break;
       case "bailian-coding-intl":
         flagName = "--bailian-coding-intl-api-key";
         flagValue = opts.bailianCodingIntlApiKey;
-        baseUrl = "https://coding-intl.dashscope.aliyuncs.com/v1";
+        baseUrl = BAILIAN_CODING_BASE_URL_INTL;
         break;
     }
 
