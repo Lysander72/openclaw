@@ -534,7 +534,7 @@ export async function applyNonInteractiveAuthChoice(params: {
       provider: "bailian",
       mode: "api_key",
     });
-    return applyPrimaryModel(nextConfig, "bailian/qwen3-coder-plus");
+    return applyPrimaryModel(nextConfig, "bailian/qwen3.5-coder-plus");
   }
 
   if (authChoice === "qianfan-api-key") {

@@ -15,7 +15,7 @@ import { applyPrimaryModel } from "./model-picker.js";
 import { applyAuthProfileConfig, setBailianApiKey } from "./onboard-auth.js";
 
 /** Default model for Bailian auth onboarding. */
-export const BAILIAN_DEFAULT_MODEL_REF = "bailian/qwen3-coder-plus";
+export const BAILIAN_DEFAULT_MODEL_REF = "bailian/qwen3.5-coder-plus";
 
 export async function applyAuthChoiceBailian(
   params: ApplyAuthChoiceParams,

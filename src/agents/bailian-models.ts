@@ -27,7 +27,7 @@ export const BAILIAN_CODING_BASE_URL_INTL = "https://coding-intl.dashscope.aliyu
  * Default model for Bailian provider.
  * Used when user doesn't specify a model.
  */
-export const BAILIAN_DEFAULT_MODEL_ID = "qwen3-coder-plus";
+export const BAILIAN_DEFAULT_MODEL_ID = "qwen3.5-coder-plus";
 export const BAILIAN_DEFAULT_MODEL_REF = `bailian/${BAILIAN_DEFAULT_MODEL_ID}`;
 
 /**
