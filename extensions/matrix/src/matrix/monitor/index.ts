@@ -300,7 +300,8 @@ export async function monitorMatrixProvider(opts: MonitorMatrixOpts = {}): Promi
   // (agents.list[].groupChat.mentionPatterns) compile into the regex cache.
   const accountRoomIds = Object.keys(accountConfig.groups ?? {});
   let boundAgentId: string | undefined;
-  for (const binding of cfg.bindings ?? []) {
+  const bindings = Array.isArray(cfg.bindings) ? cfg.bindings : [];
+  for (const binding of bindings) {
     const match = binding.match;
     if (
       match?.channel === "matrix" &&
