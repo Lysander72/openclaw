@@ -741,10 +741,7 @@ export function attachGatewayWsMessageHandler(params: {
           clientIp: browserRateLimitClientIp,
           verifyDeviceToken,
         }));
-        // dangerouslyDisableDeviceAuth bypasses shared-auth enforcement for
-        // Control UI connections (e.g. Docker HTTP setups where the browser
-        // can't provide a gateway token via the normal pairing flow).
-        if (!authOk && !(isControlUi && controlUiAuthPolicy.allowBypass)) {
+        if (!authOk) {
           rejectUnauthorized(authResult);
           return;
         }
