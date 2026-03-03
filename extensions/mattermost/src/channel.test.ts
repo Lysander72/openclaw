@@ -240,6 +240,52 @@ describe("mattermostPlugin", () => {
         }),
       );
     });
+
+    it("uses threadId as replyToId fallback on sendText", async () => {
+      const sendText = mattermostPlugin.outbound?.sendText;
+      if (!sendText) {
+        return;
+      }
+
+      await sendText({
+        to: "channel:CHAN1",
+        text: "threaded text",
+        accountId: "default",
+        threadId: "post-thread-1",
+      } as any);
+
+      expect(sendMessageMattermostMock).toHaveBeenCalledWith(
+        "channel:CHAN1",
+        "threaded text",
+        expect.objectContaining({
+          replyToId: "post-thread-1",
+        }),
+      );
+    });
+
+    it("uses threadId as replyToId fallback on sendMedia", async () => {
+      const sendMedia = mattermostPlugin.outbound?.sendMedia;
+      if (!sendMedia) {
+        return;
+      }
+
+      await sendMedia({
+        to: "channel:CHAN1",
+        text: "threaded media",
+        mediaUrl: "https://example.com/image.png",
+        accountId: "default",
+        threadId: "post-thread-2",
+      } as any);
+
+      expect(sendMessageMattermostMock).toHaveBeenCalledWith(
+        "channel:CHAN1",
+        "threaded media",
+        expect.objectContaining({
+          mediaUrl: "https://example.com/image.png",
+          replyToId: "post-thread-2",
+        }),
+      );
+    });
   });
 
   describe("config", () => {
