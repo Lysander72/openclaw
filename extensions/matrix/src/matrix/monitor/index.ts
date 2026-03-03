@@ -296,7 +296,23 @@ export async function monitorMatrixProvider(opts: MonitorMatrixOpts = {}): Promi
   });
   setActiveMatrixClient(client, opts.accountId);
 
-  const mentionRegexes = core.channel.mentions.buildMentionRegexes(cfg);
+  // Resolve the bound agentId for this account so per-agent mentionPatterns
+  // (agents.list[].groupChat.mentionPatterns) compile into the regex cache.
+  const accountRoomIds = Object.keys(accountConfig.groups ?? {});
+  let boundAgentId: string | undefined;
+  for (const binding of cfg.bindings ?? []) {
+    const match = binding.match;
+    if (
+      match?.channel === "matrix" &&
+      (!(match as Record<string, unknown>).accountId ||
+        (match as Record<string, unknown>).accountId === account.accountId) &&
+      accountRoomIds.includes(match?.peer?.id ?? "")
+    ) {
+      boundAgentId = binding.agentId;
+      break;
+    }
+  }
+  const mentionRegexes = core.channel.mentions.buildMentionRegexes(cfg, boundAgentId);
   const defaultGroupPolicy = resolveDefaultGroupPolicy(cfg);
   const { groupPolicy: groupPolicyRaw, providerMissingFallbackApplied } =
     resolveAllowlistProviderRuntimeGroupPolicy({
