@@ -317,10 +317,15 @@ export async function monitorMatrixProvider(opts: MonitorMatrixOpts = {}): Promi
       }
     }
   }
-  // Merge mention regexes from all bound agents (deduplicated by buildMentionRegexes cache).
-  const mentionRegexes = [...boundAgentIds]
-    .flatMap((id) => core.channel.mentions.buildMentionRegexes(cfg, id))
-    .filter((r, i, arr) => arr.findIndex((x) => x.source === r.source) === i);
+  // Merge mention regexes from all bound agents (deduplicated by regex source).
+  // Fall back to global patterns (no agentId) when no bindings resolve, so configs
+  // that rely on open routing or rooms not listed in groups still get mention detection.
+  const mentionRegexes =
+    boundAgentIds.size > 0
+      ? [...boundAgentIds]
+          .flatMap((id) => core.channel.mentions.buildMentionRegexes(cfg, id))
+          .filter((r, i, arr) => arr.findIndex((x) => x.source === r.source) === i)
+      : core.channel.mentions.buildMentionRegexes(cfg);
   const defaultGroupPolicy = resolveDefaultGroupPolicy(cfg);
   const { groupPolicy: groupPolicyRaw, providerMissingFallbackApplied } =
     resolveAllowlistProviderRuntimeGroupPolicy({
