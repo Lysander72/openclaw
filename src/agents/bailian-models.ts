@@ -26,8 +26,9 @@ export const BAILIAN_CODING_BASE_URL_INTL = "https://coding-intl.dashscope.aliyu
 /**
  * Default model for Bailian provider.
  * Used when user doesn't specify a model.
+ * Latest generation flagship with balanced performance.
  */
-export const BAILIAN_DEFAULT_MODEL_ID = "qwen3.5-coder-plus";
+export const BAILIAN_DEFAULT_MODEL_ID = "qwen3.5-plus";
 export const BAILIAN_DEFAULT_MODEL_REF = `bailian/${BAILIAN_DEFAULT_MODEL_ID}`;
 
 /**
@@ -98,6 +99,18 @@ export const DASHSCOPE_MODEL_CATALOG = [
     input: ["text", "image"] as const,
     contextWindow: 131072,
     maxTokens: 8192,
+  },
+  /**
+   * Qwen3.5 Plus - High performance general model
+   * Latest generation flagship for complex tasks
+   */
+  {
+    id: "qwen3.5-plus",
+    name: "Qwen3.5 Plus",
+    reasoning: false,
+    input: ["text", "image"] as const,
+    contextWindow: 256000,
+    maxTokens: 256000,
   },
   /**
    * Qwen3 Coder Plus - Coding specialist
@@ -205,7 +218,7 @@ export const DASHSCOPE_MODEL_CATALOG = [
     id: "qwen-audio",
     name: "Qwen Audio",
     reasoning: false,
-    input: ["text", "audio"] as const,
+    input: ["text"] as const,
     contextWindow: 8000,
     maxTokens: 2048,
   },

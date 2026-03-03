@@ -102,21 +102,22 @@ openclaw onboard --auth-choice bailian-payg-cn
 
 ### 按量付费模型（13 个）
 
-| Model ID                     | Name               | Context | Max Tokens | 适用场景      |
-| ---------------------------- | ------------------ | ------- | ---------- | ------------- |
-| `qwen-max`                   | Qwen Max           | 100K    | 13K        | 复杂推理      |
-| `qwen-plus`                  | Qwen Plus          | 131K    | 8K         | 均衡场景 ⭐   |
-| `qwen-flash`                 | Qwen Flash         | 1M      | 32K        | 快速经济 ⭐   |
-| `qwen3.5-coder-plus`         | Qwen3.5 Coder Plus | 1M      | 256K       | 编程专家 ⭐⭐ |
-| `qwen3-14b`                  | Qwen3 14B          | 256K    | 8K         | 中等任务      |
-| `qwen3-32b`                  | Qwen3 32B          | 256K    | 16K        | 大型任务      |
-| `qwen2.5-72b-instruct`       | Qwen2.5 72B        | 128K    | 8K         | 上一代旗舰    |
-| `qwen2.5-32b-instruct`       | Qwen2.5 32B        | 128K    | 8K         | 上一代大型    |
-| `qwen2.5-14b-instruct`       | Qwen2.5 14B        | 128K    | 8K         | 上一代中型    |
-| `qwen2.5-7b-instruct`        | Qwen2.5 7B         | 128K    | 8K         | 上一代小型    |
-| `qwen2.5-coder-32b-instruct` | Qwen2.5 Coder 32B  | 128K    | 8K         | 编程 (上一代) |
-| `qwen-vl-max`                | Qwen VL Max        | 32K     | 4K         | 视觉语言      |
-| `qwen-audio`                 | Qwen Audio         | 8K      | 2K         | 音频处理      |
+| Model ID                     | Name               | Context | Max Tokens | 适用场景        |
+| ---------------------------- | ------------------ | ------- | ---------- | --------------- |
+| `qwen-max`                   | Qwen Max           | 100K    | 13K        | 复杂推理        |
+| `qwen-plus`                  | Qwen Plus          | 131K    | 8K         | 均衡场景 ⭐     |
+| `qwen-flash`                 | Qwen Flash         | 1M      | 32K        | 快速经济 ⭐     |
+| `qwen3.5-plus`               | Qwen3.5 Plus       | 256K    | 256K       | 高性能通用 ⭐⭐ |
+| `qwen3.5-coder-plus`         | Qwen3.5 Coder Plus | 1M      | 256K       | 编程专家 ⭐     |
+| `qwen3-14b`                  | Qwen3 14B          | 256K    | 8K         | 中等任务        |
+| `qwen3-32b`                  | Qwen3 32B          | 256K    | 16K        | 大型任务        |
+| `qwen2.5-72b-instruct`       | Qwen2.5 72B        | 128K    | 8K         | 上一代旗舰      |
+| `qwen2.5-32b-instruct`       | Qwen2.5 32B        | 128K    | 8K         | 上一代大型      |
+| `qwen2.5-14b-instruct`       | Qwen2.5 14B        | 128K    | 8K         | 上一代中型      |
+| `qwen2.5-7b-instruct`        | Qwen2.5 7B         | 128K    | 8K         | 上一代小型      |
+| `qwen2.5-coder-32b-instruct` | Qwen2.5 Coder 32B  | 128K    | 8K         | 编程 (上一代)   |
+| `qwen-vl-max`                | Qwen VL Max        | 32K     | 4K         | 视觉语言        |
+| `qwen-audio`                 | Qwen Audio         | 8K      | 2K         | 音频处理        |
 
 ### Coding Plan 专属模型
 
@@ -137,7 +138,7 @@ Coding Plan 用户还可使用以下专属模型：
 
 ```bash
 # 设置默认模型
-openclaw models set bailian/qwen3.5-coder-plus
+openclaw models set bailian/qwen3.5-plus
 
 # 或在对话中指定
 /openclaw model bailian/qwen-flash

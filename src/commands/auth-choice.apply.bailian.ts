@@ -60,7 +60,7 @@ export async function applyAuthChoiceBailian(
   }
 
   const requestedSecretInputMode = normalizeSecretInputModeInput(opts.secretInputMode);
-  const apiKeyValue = opts[apiKeyOption];
+  const apiKeyValue = opts[apiKeyOption] as string | undefined;
 
   await ensureApiKeyFromOptionEnvOrPrompt({
     token: apiKeyValue,
