@@ -148,9 +148,7 @@ function sanitizeChatHistoryContentBlock(block: unknown): { block: unknown; chan
   // extractImages (browser-side, which also recurses) doesn't find unsanitized
   // base64 image blocks at nested depth — preventing duplicates on reload.
   if (Array.isArray(entry.content)) {
-    const updated = entry.content.map((nested: unknown) =>
-      sanitizeChatHistoryContentBlock(nested),
-    );
+    const updated = entry.content.map((nested: unknown) => sanitizeChatHistoryContentBlock(nested));
     if (updated.some((item) => item.changed)) {
       entry.content = updated.map((item) => item.block);
       changed = true;
