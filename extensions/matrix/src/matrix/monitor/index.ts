@@ -296,10 +296,13 @@ export async function monitorMatrixProvider(opts: MonitorMatrixOpts = {}): Promi
   });
   setActiveMatrixClient(client, opts.accountId);
 
-  // Resolve the bound agentId for this account so per-agent mentionPatterns
-  // (agents.list[].groupChat.mentionPatterns) compile into the regex cache.
+  // Collect ALL agent IDs bound to this account's rooms so their mentionPatterns
+  // (agents.list[].groupChat.mentionPatterns) all compile into the regex set.
+  // This ensures mention detection works for every room on this account, not just
+  // the first binding (fixes the case where one account serves multiple rooms
+  // with different agents).
   const accountRoomIds = Object.keys(accountConfig.groups ?? {});
-  let boundAgentId: string | undefined;
+  const boundAgentIds = new Set<string>();
   const bindings = Array.isArray(cfg.bindings) ? cfg.bindings : [];
   for (const binding of bindings) {
     const match = binding.match;
@@ -309,11 +312,15 @@ export async function monitorMatrixProvider(opts: MonitorMatrixOpts = {}): Promi
         (match as Record<string, unknown>).accountId === account.accountId) &&
       accountRoomIds.includes(match?.peer?.id ?? "")
     ) {
-      boundAgentId = binding.agentId;
-      break;
+      if (binding.agentId) {
+        boundAgentIds.add(binding.agentId);
+      }
     }
   }
-  const mentionRegexes = core.channel.mentions.buildMentionRegexes(cfg, boundAgentId);
+  // Merge mention regexes from all bound agents (deduplicated by buildMentionRegexes cache).
+  const mentionRegexes = [...boundAgentIds]
+    .flatMap((id) => core.channel.mentions.buildMentionRegexes(cfg, id))
+    .filter((r, i, arr) => arr.findIndex((x) => x.source === r.source) === i);
   const defaultGroupPolicy = resolveDefaultGroupPolicy(cfg);
   const { groupPolicy: groupPolicyRaw, providerMissingFallbackApplied } =
     resolveAllowlistProviderRuntimeGroupPolicy({
