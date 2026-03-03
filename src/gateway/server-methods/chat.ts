@@ -569,7 +569,7 @@ function broadcastChatError(params: {
 }
 
 export const chatHandlers: GatewayRequestHandlers = {
-  "chat.history": async ({ params, respond, context }) => {
+  "chat.history": async ({ params, respond, context, client }) => {
     if (!validateChatHistoryParams(params)) {
       respond(
         false,
@@ -585,7 +585,16 @@ export const chatHandlers: GatewayRequestHandlers = {
       sessionKey: string;
       limit?: number;
     };
-    const { cfg, storePath, entry } = loadSessionEntry(sessionKey);
+
+    const { cfg, storePath, entry, canonicalKey } = loadSessionEntry(sessionKey);
+
+    // Track canonical session key for session-scoped chat event delivery.
+    if (client && canonicalKey) {
+      if (!client.chatSessionKeys) {
+        client.chatSessionKeys = new Set();
+      }
+      client.chatSessionKeys.add(canonicalKey);
+    }
     const sessionId = entry?.sessionId;
     const rawMessages =
       sessionId && storePath ? readSessionMessages(sessionId, storePath, entry?.sessionFile) : [];
@@ -767,6 +776,15 @@ export const chatHandlers: GatewayRequestHandlers = {
     }
     const rawSessionKey = p.sessionKey;
     const { cfg, entry, canonicalKey: sessionKey } = loadSessionEntry(rawSessionKey);
+
+    // Track canonical session key for session-scoped chat event delivery.
+    if (client && sessionKey) {
+      if (!client.chatSessionKeys) {
+        client.chatSessionKeys = new Set();
+      }
+      client.chatSessionKeys.add(sessionKey);
+    }
+
     const timeoutMs = resolveAgentTimeoutMs({
       cfg,
       overrideMs: p.timeoutMs,
