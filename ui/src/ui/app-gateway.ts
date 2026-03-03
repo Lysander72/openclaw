@@ -257,6 +257,14 @@ function handleChatGatewayEvent(host: GatewayHost, payload: ChatEventPayload | u
   // value to know whether this run produced renderable media.
   const hadMedia = host.chatRunHasMedia;
   handleTerminalChatEvent(host, payload, state);
+  // Preserve media flag when a cross-run terminal event (e.g. sub-agent
+  // announce) resets it while the active run is still in progress.
+  // handleChatEvent sets chatRunId=null for the active run's own final event,
+  // so chatRunId still being set here means this was a cross-run event and the
+  // active run's media tracking should not be cleared.
+  if (host.chatRunId != null) {
+    host.chatRunHasMedia = hadMedia;
+  }
   if (state === "final" && shouldReloadHistoryForFinalEvent(payload, hadMedia)) {
     void loadChatHistory(host as unknown as OpenClawApp);
   }
