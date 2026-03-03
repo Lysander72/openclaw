@@ -165,9 +165,9 @@ openclaw models set bailian/qwen3-coder-plus
 
 **A:**
 
-- 中国站：https://dashscope.console.aliyun.com/
-- 国际站：https://modelstudio.console.alibabacloud.com/ap-southeast-1
-- 美国站：https://modelstudio.console.alibabacloud.com/us-east-1
+- 中国站：<https://dashscope.console.aliyun.com/>
+- 国际站：<https://modelstudio.console.alibabacloud.com/ap-southeast-1>
+- 美国站：<https://modelstudio.console.alibabacloud.com/us-east-1>
 
 ### Q: 配置后如何验证？
 
