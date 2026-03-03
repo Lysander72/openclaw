@@ -214,7 +214,7 @@ export const DASHSCOPE_MODEL_CATALOG = [
 /**
  * Type for catalog entries.
  */
-export type BailianCatalogEntry = (typeof BAILIAN_MODEL_CATALOG)[number];
+export type BailianCatalogEntry = (typeof DASHSCOPE_MODEL_CATALOG)[number];
 
 /**
  * Build a model definition from a catalog entry.
@@ -247,11 +247,11 @@ export function buildBailianModelDefinition(
 export function getBailianBaseUrl(region: "cn" | "intl" | "us" = "intl"): string {
   switch (region) {
     case "cn":
-      return BAILIAN_BASE_URL_CN;
+      return BAILIAN_PAYG_BASE_URL_CN;
     case "us":
-      return BAILIAN_BASE_URL_US;
+      return BAILIAN_PAYG_BASE_URL_US;
     case "intl":
     default:
-      return BAILIAN_BASE_URL_INTL;
+      return BAILIAN_PAYG_BASE_URL_INTL;
   }
 }

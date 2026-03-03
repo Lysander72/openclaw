@@ -22,48 +22,46 @@ export async function applyAuthChoiceBailian(
 ): Promise<ApplyAuthChoiceResult | null> {
   const { authChoice, opts, config, prompter, agentDir } = params;
 
+  if (!opts) {
+    return null;
+  }
+
   // Determine which auth choice we're handling
   let apiKeyOption: keyof typeof opts;
   let envLabel: string;
   let promptMessage: string;
   let baseUrl: string;
 
-  switch (authChoice) {
-    case "bailian-payg-cn":
-      apiKeyOption = "bailianPaygCnApiKey";
-      envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go China)";
-      promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (China) API key";
-      baseUrl = BAILIAN_PAYG_BASE_URL_CN;
-      break;
-    case "bailian-payg-intl":
-      apiKeyOption = "bailianPaygIntlApiKey";
-      envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go International)";
-      promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (International) API key";
-      baseUrl = BAILIAN_PAYG_BASE_URL_INTL;
-      break;
-    case "bailian-payg-us":
-      apiKeyOption = "bailianPaygUsApiKey";
-      envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go US)";
-      promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (US) API key";
-      baseUrl = BAILIAN_PAYG_BASE_URL_US;
-      break;
-    case "bailian-coding-cn":
-      apiKeyOption = "bailianCodingCnApiKey";
-      envLabel = "DASHSCOPE_API_KEY (Coding Plan China)";
-      promptMessage = "Enter Alibaba Cloud Bailian Coding Plan (China) API key";
-      baseUrl = BAILIAN_CODING_BASE_URL_CN;
-      break;
-    case "bailian-coding-intl":
-      apiKeyOption = "bailianCodingIntlApiKey";
-      envLabel = "DASHSCOPE_API_KEY (Coding Plan International)";
-      promptMessage = "Enter Alibaba Cloud Bailian Coding Plan (International) API key";
-      baseUrl = BAILIAN_CODING_BASE_URL_INTL;
-      break;
-    default:
-      return null;
+  if (authChoice === "bailian-payg-cn") {
+    apiKeyOption = "bailianPaygCnApiKey" as keyof typeof opts;
+    envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go China)";
+    promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (China) API key";
+    baseUrl = BAILIAN_PAYG_BASE_URL_CN;
+  } else if (authChoice === "bailian-payg-intl") {
+    apiKeyOption = "bailianPaygIntlApiKey" as keyof typeof opts;
+    envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go International)";
+    promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (International) API key";
+    baseUrl = BAILIAN_PAYG_BASE_URL_INTL;
+  } else if (authChoice === "bailian-payg-us") {
+    apiKeyOption = "bailianPaygUsApiKey" as keyof typeof opts;
+    envLabel = "DASHSCOPE_API_KEY (Pay-as-you-go US)";
+    promptMessage = "Enter Alibaba Cloud Bailian Pay-as-you-go (US) API key";
+    baseUrl = BAILIAN_PAYG_BASE_URL_US;
+  } else if (authChoice === "bailian-coding-cn") {
+    apiKeyOption = "bailianCodingCnApiKey" as keyof typeof opts;
+    envLabel = "DASHSCOPE_API_KEY (Coding Plan China)";
+    promptMessage = "Enter Alibaba Cloud Bailian Coding Plan (China) API key";
+    baseUrl = BAILIAN_CODING_BASE_URL_CN;
+  } else if (authChoice === "bailian-coding-intl") {
+    apiKeyOption = "bailianCodingIntlApiKey" as keyof typeof opts;
+    envLabel = "DASHSCOPE_API_KEY (Coding Plan International)";
+    promptMessage = "Enter Alibaba Cloud Bailian Coding Plan (International) API key";
+    baseUrl = BAILIAN_CODING_BASE_URL_INTL;
+  } else {
+    return null;
   }
 
-  const requestedSecretInputMode = normalizeSecretInputModeInput(opts?.secretInputMode);
+  const requestedSecretInputMode = normalizeSecretInputModeInput(opts.secretInputMode);
   const apiKeyValue = opts[apiKeyOption];
 
   await ensureApiKeyFromOptionEnvOrPrompt({
