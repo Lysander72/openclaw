@@ -177,7 +177,7 @@ function createMockRuntime(): PluginRuntime {
       getSession: vi.fn() as unknown as PluginRuntime["subagent"]["getSession"],
       deleteSession: vi.fn() as unknown as PluginRuntime["subagent"]["deleteSession"],
     },
-  };
+  });
 }
 
 function createMockAccount(
