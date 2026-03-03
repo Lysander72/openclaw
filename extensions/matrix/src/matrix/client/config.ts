@@ -205,9 +205,11 @@ export async function resolveMatrixAuth(params?: {
       if (!loginResponse.ok) {
         const statusCode = loginResponse.status;
         const sanitized =
-          statusCode === 403 ? "invalid credentials" :
-          statusCode === 429 ? "rate limited" :
-          `HTTP ${statusCode}`;
+          statusCode === 403
+            ? "invalid credentials"
+            : statusCode === 429
+              ? "rate limited"
+              : `HTTP ${statusCode}`;
         throw new Error(`Matrix login failed: ${sanitized}`);
       }
       return (await loginResponse.json()) as {
