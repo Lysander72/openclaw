@@ -11,7 +11,7 @@ import {
 } from "@mariozechner/pi-tui";
 import { formatToolDetail, resolveToolDisplay } from "../../agents/tool-display.js";
 import { MAX_IMAGE_BYTES } from "../../media/constants.js";
-import { MEDIA_TOKEN_RE, normalizeMediaSource } from "../../media/parse.js";
+import { MEDIA_IMAGE_LINE_RE, MEDIA_TOKEN_RE, normalizeMediaSource } from "../../media/parse.js";
 import { markdownTheme, theme } from "../theme/theme.js";
 import { sanitizeRenderableText } from "../tui-formatters.js";
 
@@ -127,10 +127,11 @@ function extractText(result?: ToolResult): string {
   const lines: string[] = [];
   for (const entry of result.content) {
     if (entry.type === "text" && entry.text) {
-      // Filter out MEDIA: path lines (rendered as inline images instead)
+      // Filter out MEDIA: lines that reference images (rendered inline instead).
+      // Non-image MEDIA: lines (TTS audio, video clips) pass through as text.
       const filtered = entry.text
         .split("\n")
-        .filter((line) => !/^MEDIA:.+/.test(line.trim()))
+        .filter((line) => !MEDIA_IMAGE_LINE_RE.test(line.trim()))
         .join("\n");
       if (filtered.trim()) {
         lines.push(sanitizeRenderableText(filtered));
