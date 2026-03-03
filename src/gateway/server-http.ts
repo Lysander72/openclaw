@@ -333,17 +333,20 @@ export function createHooksRequestHandler(
 
     const clientKey = resolveHookClientKey(req);
 
-    // Rate-limit check (shared across auth modes).
-    const preThrottle = hookAuthLimiter.check(clientKey, AUTH_RATE_LIMIT_SCOPE_HOOK_AUTH);
-    if (!preThrottle.allowed) {
-      const retryAfter =
-        preThrottle.retryAfterMs > 0 ? Math.ceil(preThrottle.retryAfterMs / 1000) : 1;
-      res.statusCode = 429;
-      res.setHeader("Retry-After", String(retryAfter));
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.end("Too Many Requests");
-      logHooks.warn(`hook auth throttled for ${clientKey}; retry-after=${retryAfter}s`);
-      return true;
+    // Pre-auth rate-limit check for signature mode only (body must be read before auth).
+    // Bearer mode checks after auth so valid tokens always succeed.
+    if (hooksConfig.auth === "signature") {
+      const preThrottle = hookAuthLimiter.check(clientKey, AUTH_RATE_LIMIT_SCOPE_HOOK_AUTH);
+      if (!preThrottle.allowed) {
+        const retryAfter =
+          preThrottle.retryAfterMs > 0 ? Math.ceil(preThrottle.retryAfterMs / 1000) : 1;
+        res.statusCode = 429;
+        res.setHeader("Retry-After", String(retryAfter));
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end("Too Many Requests");
+        logHooks.warn(`hook auth throttled for ${clientKey}; retry-after=${retryAfter}s`);
+        return true;
+      }
     }
 
     if (req.method !== "POST") {
@@ -403,6 +406,17 @@ export function createHooksRequestHandler(
       // Bearer token auth (default).
       const token = extractHookToken(req);
       if (!safeEqualSecret(token, hooksConfig.token)) {
+        const throttle = hookAuthLimiter.check(clientKey, AUTH_RATE_LIMIT_SCOPE_HOOK_AUTH);
+        if (!throttle.allowed) {
+          const retryAfter =
+            throttle.retryAfterMs > 0 ? Math.ceil(throttle.retryAfterMs / 1000) : 1;
+          res.statusCode = 429;
+          res.setHeader("Retry-After", String(retryAfter));
+          res.setHeader("Content-Type", "text/plain; charset=utf-8");
+          res.end("Too Many Requests");
+          logHooks.warn(`hook auth throttled for ${clientKey}; retry-after=${retryAfter}s`);
+          return true;
+        }
         hookAuthLimiter.recordFailure(clientKey, AUTH_RATE_LIMIT_SCOPE_HOOK_AUTH);
         res.statusCode = 401;
         res.setHeader("Content-Type", "text/plain; charset=utf-8");

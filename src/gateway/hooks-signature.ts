@@ -53,7 +53,7 @@ export function verifyHmacSignature(params: {
   const expected = createHmac(params.algorithm, params.secret).update(params.body).digest("hex");
   // Constant-time comparison to prevent timing attacks.
   const expectedBuf = Buffer.from(expected, "utf-8");
-  const providedBuf = Buffer.from(signatureHex, "utf-8");
+  const providedBuf = Buffer.from(signatureHex.toLowerCase(), "utf-8");
   if (expectedBuf.length !== providedBuf.length) {
     return false;
   }
@@ -118,6 +118,7 @@ export function verifyHookSignature(params: {
   if (providers.length === 0) {
     return { ok: false, error: "no signature providers configured" };
   }
+  let lastMatchError: string | undefined;
   for (const provider of providers) {
     const signatureHeader = headers[provider.header];
     if (!signatureHeader) {
@@ -127,10 +128,12 @@ export function verifyHookSignature(params: {
     if (provider.timestampHeader) {
       const timestampValue = headers[provider.timestampHeader];
       if (!timestampValue) {
-        return { ok: false, error: `missing timestamp header: ${provider.timestampHeader}` };
+        lastMatchError = `missing timestamp header: ${provider.timestampHeader}`;
+        continue;
       }
       if (!isTimestampFresh(timestampValue, provider.timestampMaxAgeSeconds)) {
-        return { ok: false, error: "timestamp expired or invalid" };
+        lastMatchError = "timestamp expired or invalid";
+        continue;
       }
     }
     const valid = verifyHmacSignature({
@@ -143,7 +146,7 @@ export function verifyHookSignature(params: {
     if (valid) {
       return { ok: true, provider: provider.name };
     }
-    return { ok: false, error: "signature verification failed" };
+    lastMatchError = "signature verification failed";
   }
-  return { ok: false, error: "no matching signature header found" };
+  return { ok: false, error: lastMatchError ?? "no matching signature header found" };
 }
