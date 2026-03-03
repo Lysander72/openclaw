@@ -368,10 +368,12 @@ describe("injectMediaImagesIntoHistory", () => {
     expect(imageBlocks.length).toBe(1);
   });
 
-  it("re-queues same paths after seenPaths cleared on skipped tool_use assistant", async () => {
+  it("deduplicates same path across tool_use boundary (multi-step agent command)", async () => {
     // Round 1: tool result references cat.png, assistant has tool_use (skipped).
     // Round 2: another tool result references the same cat.png.
-    // Without seenPaths clear on the skipped flush, round 2 would deduplicate.
+    // seenPaths is preserved across tool_use boundaries so multi-step agent
+    // commands (e.g. find → view-image) that produce the same MEDIA: path
+    // don't inject the same image twice.
     const messages = [
       {
         role: "user",
@@ -408,9 +410,9 @@ describe("injectMediaImagesIntoHistory", () => {
     const lastMsg = result[3] as Record<string, unknown>;
     const content = lastMsg.content as Array<Record<string, unknown>>;
 
-    // Both rounds should inject (seenPaths was cleared when round 1 was skipped).
+    // Same path across tool_use boundary → deduplicated to 1 image.
     const imageBlocks = content.filter((b) => b.type === "image");
-    expect(imageBlocks.length).toBe(2);
+    expect(imageBlocks.length).toBe(1);
   });
 
   it("skips messages with no content array", async () => {

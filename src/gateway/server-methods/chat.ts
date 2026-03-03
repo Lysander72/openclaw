@@ -144,6 +144,18 @@ function sanitizeChatHistoryContentBlock(block: unknown): { block: unknown; chan
     entry.bytes = bytes;
     changed = true;
   }
+  // Recurse into nested content[] arrays (e.g. tool_result blocks) so that
+  // extractImages (browser-side, which also recurses) doesn't find unsanitized
+  // base64 image blocks at nested depth — preventing duplicates on reload.
+  if (Array.isArray(entry.content)) {
+    const updated = entry.content.map((nested: unknown) =>
+      sanitizeChatHistoryContentBlock(nested),
+    );
+    if (updated.some((item) => item.changed)) {
+      entry.content = updated.map((item) => item.block);
+      changed = true;
+    }
+  }
   return { block: changed ? entry : block, changed };
 }
 
@@ -673,9 +685,22 @@ async function injectMediaImagesIntoHistory(messages: unknown[]): Promise<unknow
         return TOOL_USE_TYPES.has(k);
       });
       if (hasText && !hasToolUse) {
+        // Deduplicate by base64 prefix before budget trimming — catches the
+        // same image loaded via different strategies (e.g. MEDIA: path vs
+        // exec tool_use) where the resolved path string differs but the
+        // underlying file content is identical.
+        const seen64 = new Set<string>();
+        const deduped: typeof pendingImages = [];
+        for (const img of pendingImages) {
+          const key = img.data.slice(0, 64);
+          if (!seen64.has(key)) {
+            seen64.add(key);
+            deduped.push(img);
+          }
+        }
         // Trim pending images to fit within the remaining byte budget.
         const affordable: typeof pendingImages = [];
-        for (const img of pendingImages) {
+        for (const img of deduped) {
           const imgBytes = img.data.length; // base64 string length ≈ byte count
           if (totalInjectedBytes + imgBytes > MAX_TOTAL_INJECTED_BYTES) {
             continue;
@@ -692,10 +717,10 @@ async function injectMediaImagesIntoHistory(messages: unknown[]): Promise<unknow
         seenPaths.clear();
       } else if (hasToolUse) {
         // The assistant turn has pending tool calls — images carry forward to
-        // the next qualifying assistant message.  Clear seenPaths so that if
-        // later tool results reference the same paths, they can be re-queued
-        // (the earlier pending copies are still in the buffer).
-        seenPaths.clear();
+        // the next qualifying assistant message.  Preserve seenPaths so that
+        // multi-step agent commands (e.g. find → view-image) that produce the
+        // same MEDIA: path across consecutive tool_result blocks don't inject
+        // the same image twice.
       }
     }
   }
