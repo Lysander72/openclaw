@@ -1,0 +1,1599 @@
+{
+  "restaurant": {
+    "name": "CHINA RESTAURANT ASIA GARTEN",
+    "cuisine": "Chinese",
+    "tagline": ""
+  },
+  "sections": [
+    {
+      "title": "Vorspeisen",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "A1",
+          "name": "Frühlingsrolle - täglich frisch (hausgemacht)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,50",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "A2",
+          "name": "Mini Frühlingsrollen",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,10",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "A3",
+          "name": "Kroepook (Hummer Chips)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "3,80",
+          "price_prefix": "",
+          "allergens": "B",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "A4",
+          "name": "Gebackene Wan-Tan gefüllt mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,50",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "A5",
+          "name": "Knusprige Curry-Taschen",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,10",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "A6",
+          "name": "Knusprige Garnelen (5 Stk) mit Kartoffelspitzen umhüllt",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "8,90",
+          "price_prefix": "",
+          "allergens": "B",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Salate",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "S1",
+          "name": "Krautsalat (scharf)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,10",
+          "price_prefix": "",
+          "allergens": "",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "S2",
+          "name": "Knuspriger Hühnerfleischsalat mit frischer Mango",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "8,50",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "S3",
+          "name": "Tofusalat mit frischen Gurken",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,50",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "S4",
+          "name": "Asiatischer Gurkensalat mit Reisessig, Chilli & Sesam",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,50",
+          "price_prefix": "",
+          "allergens": "F,N",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "S5",
+          "name": "Avocado Salat mit gerillter Hühnerbrust & Cashewnüssen",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "8,50",
+          "price_prefix": "",
+          "allergens": "F,N",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Hausgemachte Dim Sum",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "DS1",
+          "name": "JIU CAI JIAO (3 Stk.) - gedämpfte Teigtaschen mit Garnelen und Thai-Bärlauch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,90",
+          "price_prefix": "",
+          "allergens": "A,B",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "DS2",
+          "name": "SHAO-MAI (4 Stk.) - gedämpfte Teigtaschen mit Schweinefleisch und rohem Lauch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,60",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "DS3",
+          "name": "JIAO-ZI (5 Stk) - geröstete Teigtaschen mit Fleisch-Gemüsefüllung",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,90",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "DS4",
+          "name": "SHU CHAI JIAO (5 Stk) - geröstete, vegetarische Teigtaschen",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,60",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "DS5",
+          "name": "KLEINE BAOZI (4 Stk) - gedämpft mit Schweinefleisch & Gemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,90",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Allerlei Suppen",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "SP1",
+          "name": "Süß-saure Suppe nach Rezept des Hauses",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "3,90",
+          "price_prefix": "",
+          "allergens": "C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "SP2",
+          "name": "Wan-Tan Suppe",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,90",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "SP3",
+          "name": "Tom Kha Gai Thai Hühnersuppe",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,90",
+          "price_prefix": "",
+          "allergens": "",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "SP4",
+          "name": "Maissuppe mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "SP5",
+          "name": "Tom Yam Goong Thai-Garnelensuppe (scharf)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,90",
+          "price_prefix": "",
+          "allergens": "B",
+          "dietary": ["spicy"],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "NUDELSUPPE",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "NS1",
+          "name": "UDONNUDELSUPPE a la Vietnam",
+          "name_secondary": "",
+          "description": "Nudeln mit gegrilltem Schweinefleisch, Garnelen, Erdnuss paste, frischem Gemüse sowie frischen Basilikumblättern",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,B,E,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "NS2",
+          "name": "NUDELSUPPE a la Malaysia",
+          "name_secondary": "",
+          "description": "Nudeln mit Garnelen, Tintenfisch, Muscheln, Krebsfleisch Kokossauce und frischem Gemüse (scharf)",
+          "description_secondary": "",
+          "price": "18,90",
+          "price_prefix": "",
+          "allergens": "A,F,R",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "NS3",
+          "name": "REISNUDELSUPPE nach Omas Rezept",
+          "name_secondary": "",
+          "description": "Nudeln mit knusprigem Hühnerfleisch und frischem Gemüse",
+          "description_secondary": "",
+          "price": "15,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "NS4",
+          "name": "NUDELSUPPE MIT RINDFLEISCH",
+          "name_secondary": "",
+          "description": "Nudeln mit würzigem Sojarindfleisch und grünen Chinakohl",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "NS5",
+          "name": "UDONNUDELSUPPE a la Asia Garten",
+          "name_secondary": "",
+          "description": "Nudeln mit hausgegrilltem Schweinefleisch",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Klein aber fein",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "KAF1",
+          "name": "EDAMAME",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,20",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "KAF2",
+          "name": "HONG KONG CHA-SAO Schweinefleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "8,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "KAF3",
+          "name": "CRISPY BACON (Schweinebauchfleisch)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "9,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "KAF4",
+          "name": "HÜHNERFLEISCH SALZ-PFEFFER",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "7,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "KAF5",
+          "name": "KOU SHUI JI Hühnerfleisch in Chilliöl und Erdnüsse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "9,90",
+          "price_prefix": "",
+          "allergens": "E,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "KAF6",
+          "name": "FU QI BEEF in Chilliöl Sauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,60",
+          "price_prefix": "",
+          "allergens": "F,N",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "KAF7",
+          "name": "WÜRZIGE BAMBUSSPROSSEN nach Omas Rezept",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "KAF8",
+          "name": "KNUSPRIGE SIMEJI PILZE mit Kreuzkümmel",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,90",
+          "price_prefix": "",
+          "allergens": "A",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "KAF9",
+          "name": "SEIDENTOFU mit würziger Gemüsesauce und Pinienkerne",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "7,80",
+          "price_prefix": "",
+          "allergens": "F,H",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "KAF10",
+          "name": "ZHAJANG NUDELN mit schwarzer Sojabohnenpaste, Schweinefleisch und Gurke",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "7,80",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "KAF11",
+          "name": "HÜHNERSPIESS knusprig gebacken mit Knoblauchsauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "8,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Hall of Fame",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "HF1",
+          "name": "Knuspriges Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF2",
+          "name": "Hühnerfleisch süß-sauer",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,90",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF3",
+          "name": "Frische Champignons und Brokkoli mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF4",
+          "name": "Szechuan Art (scharf) mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "HF5",
+          "name": "OMAS REZEPT mit Schweinefleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,50",
+          "price_prefix": "",
+          "allergens": "A,C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF6",
+          "name": "CHOP SUEY mit Schweinefleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,00",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF7",
+          "name": "Gan Bian mit Rindfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "15,50",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF8",
+          "name": "Rindfleisch mit Zwiebeln",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "HF9",
+          "name": "Acht Schätze (scharf)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["spicy"],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Mittagsmenü",
+      "title_secondary": "",
+      "category": "food",
+      "note": "Dienstag bis Freitag 11:30 bis 14:30. Als Vorspeise gibt es Süß-saure Suppe oder Frühlingsrolle. Beilage Reis. Zum Mitnehmen: pro Menü € 0,50 für Verpackung",
+      "items": [
+        {
+          "code": "M1",
+          "name": "Gebratener Reis mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,50",
+          "price_prefix": "",
+          "allergens": "C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M2",
+          "name": "Gebratene Nudeln mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,50",
+          "price_prefix": "",
+          "allergens": "C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M3",
+          "name": "Chop Suey mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,50",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M4",
+          "name": "Würziges Schweinefleisch (Wok)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M5",
+          "name": "Knuspriges Schweinefleisch nach Oma's Rezept, süß- sauer-scharf",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "M6",
+          "name": "Rindfleisch mit Zwiebeln",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M7",
+          "name": "Kuang Tung Hühnerfleisch (scharf)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "A,C,F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "M8",
+          "name": "Hühnerfleisch süß-sauer",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M9",
+          "name": "Gebratenes Hühnerfleisch mit Teriyakisauce & Sesam (Wok)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "E,N",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M10",
+          "name": "Hühnerfleisch nach Szechuan Art (scharf)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,50",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "M11",
+          "name": "Thai Chicken mit frischem Gemüse in scharfer Currysauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "M12",
+          "name": "Acht Schätze (scharf)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "M13",
+          "name": "Knuspriges Huhn mit Knoblauchsauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,50",
+          "price_prefix": "",
+          "allergens": "A,C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M14",
+          "name": "Knusprige Ente mit Knoblauchsauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "A,C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M15",
+          "name": "Gan Bian Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,50",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M16",
+          "name": "Chilli Beef aus dem Wok",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M17",
+          "name": "Würziges Schweinefleisch (Wok)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "M18",
+          "name": "Gemüse aus dem Wok",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegetarian"],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Reis & Nudeln",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "RN1",
+          "name": "Gebratener Reis mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN2",
+          "name": "Gebratener Reis mit Mais und Schweinefleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN3",
+          "name": "Spezial gebratener Reis mit Hühnerfleisch, Shrimps, Ananas und Schinken",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "15,50",
+          "price_prefix": "",
+          "allergens": "C,B",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN4",
+          "name": "Gebratene Nudeln mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,90",
+          "price_prefix": "",
+          "allergens": "C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN5",
+          "name": "Gebratene Nudeln mit knuspriger Ente",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN6",
+          "name": "BAMI GORENG - gebratene Nudeln mit Curry, Hühnerfleisch und Schinken",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,90",
+          "price_prefix": "",
+          "allergens": "A,C,I",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN7",
+          "name": "Gebratene Udonnudeln mit Hühnerfleisch",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "11,90",
+          "price_prefix": "",
+          "allergens": "C,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN8",
+          "name": "Gebratene Reisnudeln a la Malaysia mit Curry, Hühnerfleisch, Schinken und Shrimps",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "15,50",
+          "price_prefix": "",
+          "allergens": "C,B,L,H",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "RN9",
+          "name": "REISKUCHEN „LUCKY TIME“ - Reiskuchen mit Schweinefleisch und Pak Choi im Wok gebraten",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Beilagen",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "B1",
+          "name": "Reis - Portion",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "2,80",
+          "price_prefix": "",
+          "allergens": "",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "B2",
+          "name": "Gebratener Reis (Beilage)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "B3",
+          "name": "Gebratene Nudeln (Beilage)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "4,90",
+          "price_prefix": "",
+          "allergens": "A,C,F",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Trends aus dem Wok",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "TW1",
+          "name": "GONG BAO HÜHNERFLEISCH",
+          "name_secondary": "",
+          "description": "Ausgelöstes geschnittenes Hühnerfleisch mit frischem Gemüse und Erdnüssen",
+          "description_secondary": "",
+          "price": "15,50",
+          "price_prefix": "",
+          "allergens": "E,F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "TW2",
+          "name": "GEBRATENES Hühnerfleisch mit frischem Gemüse",
+          "name_secondary": "",
+          "description": "(mit eingelegten Sichuan Bohnen)",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW3",
+          "name": "THAI CHICKEN - Hühnerfleisch mit Thai Curry, Kokosmilch und Thai Basilikum verfeinert",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "TW4",
+          "name": "HÜHNERFLEISCH MIT MARONI und frischem Gemüse nach Shanghai Art",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW5",
+          "name": "BAUCHFLEISCH, geschmort",
+          "name_secondary": "",
+          "description": "nach einem alten Familienrezept mit frischem Bambussprossen und Tofu",
+          "description_secondary": "",
+          "price": "18,90",
+          "price_prefix": "",
+          "allergens": "",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW6",
+          "name": "BAUCHFLEISCH, knusprig Asia-Garten-Style mit frischem Gemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,50",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW7",
+          "name": "SCHWEINEFLEISCH, doppelt gebraten mit Sa-Cha Sauce, Hoi-Sin Sauce und frischem Gemüse (Sonderempfehlung)",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW8",
+          "name": "MONGOLISCHES RINDFLEISCH im Tontopf mit Kreuzkümmel, roten Zwiebeln und Paprika",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "15,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW9",
+          "name": "THAI BEEF - Feingeschnittenes Rinderfilet mit frischem Chilli, Ingwer und Basilikum",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "15,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW10",
+          "name": "RINDFLEISCH HOT-POT STYLE mit Glasnudeln, frittiertem Tofu und frischem Gemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "17,50",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW11",
+          "name": "RINDFLEISCH MIT LAUCH, mit Hoi-Sin Sauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "TW12",
+          "name": "WÜRZIGES RINDFLEISCH",
+          "name_secondary": "",
+          "description": "mit frischem Gemüse, Chilli & Knoblauch",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "TW13",
+          "name": "CHILI CHICKEN, mit Knoblauch und CHILI",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["spicy"],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Ente",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "E1",
+          "name": "Ente mit Chop Suey",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "E2",
+          "name": "Ente mit frischer Mango in Kokos Sauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "17,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "E3",
+          "name": "Ente nach Thai Art",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,H",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "E4",
+          "name": "Knusprige Ente",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "E5",
+          "name": "Scharfe Chilli-Ente aus dem Wok",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "17,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "E6",
+          "name": "Ente nach Art des Hauses",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "E7",
+          "name": "Peking Ente nach Art des Hauses",
+          "name_secondary": "",
+          "description": "für 1 Person",
+          "description_secondary": "",
+          "price": "18,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "E8",
+          "name": "MENÜ Peking Ente",
+          "name_secondary": "",
+          "description": "ab 2 Personen",
+          "description_secondary": "",
+          "price": "33,00",
+          "price_prefix": "je",
+          "allergens": "",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Vegan",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "V1",
+          "name": "Frisches Gemüse aus dem Wok",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "",
+          "dietary": ["vegan"],
+          "variants": []
+        },
+        {
+          "code": "V2",
+          "name": "Tofu nach thailändischer Art mit frischem Gemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "E,H",
+          "dietary": ["spicy", "vegan"],
+          "variants": []
+        },
+        {
+          "code": "V3",
+          "name": "Fasten-Topf",
+          "name_secondary": "",
+          "description": "(Glasnudeln, Tofu und frischem Gemüse)",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegan"],
+          "variants": []
+        },
+        {
+          "code": "V4",
+          "name": "Reisnudelsuppe mit frischem Gemüse und Tofu",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegan"],
+          "variants": []
+        },
+        {
+          "code": "V5",
+          "name": "Miso Udonnudel Suppentopf mit frischem Gemüse und Seetank",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "14,90",
+          "price_prefix": "",
+          "allergens": "F",
+          "dietary": ["vegan"],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Fisch",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "FI1",
+          "name": "GESCHMORTES ZANDERFILET - Geschmortes Zanderfilet mit Sojasauce, Reiswein, Jungzwiebeln und Ingwer verfeinert",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "16,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "FI2",
+          "name": "GEBACKENER HEILBUTT mit frischem Gemüse und Spezial Sauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "17,90",
+          "price_prefix": "",
+          "allergens": "A,F",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Garnelen",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "GA1",
+          "name": "GARNELEN AUS DEM WOK verfeinert mit Knoblauch und Ingwer",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "18,90",
+          "price_prefix": "",
+          "allergens": "B",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "GA2",
+          "name": "GARNELEN GEBACKEN mit süß-saurer Sauce oder Knoblauchsauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "18,90",
+          "price_prefix": "",
+          "allergens": "A,B,F,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "GA3",
+          "name": "GARNELEN IM TOPF nach Art des Hauses",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "19,90",
+          "price_prefix": "",
+          "allergens": "B,F",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "GA4",
+          "name": "THAI GARNELEN",
+          "name_secondary": "",
+          "description": "mit frischem Gemüse Thai Curry & Kokos",
+          "description_secondary": "",
+          "price": "19,90",
+          "price_prefix": "",
+          "allergens": "B,H",
+          "dietary": ["spicy"],
+          "variants": []
+        },
+        {
+          "code": "GA5",
+          "name": "SHAGUO MIT MEERESFRÜCHTEN",
+          "name_secondary": "",
+          "description": "Garnelen, Tintenfische, Muscheln, Krebsfleisch, Chinakohl, Babymais & Babyerbsen",
+          "description_secondary": "",
+          "price": "19,90",
+          "price_prefix": "",
+          "allergens": "B,H,R",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Vegetarisch",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "VEG1",
+          "name": "Gebratener Reis mit Gemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "10,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "VEG2",
+          "name": "Gebratene Udonnudeln mit Gemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "12,90",
+          "price_prefix": "",
+          "allergens": "C",
+          "dietary": ["vegetarian"],
+          "variants": []
+        },
+        {
+          "code": "VEG3",
+          "name": "Rührei mit getrocknetem Tofu Morcheln und Senfgemüse",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "13,90",
+          "price_prefix": "",
+          "allergens": "C,F",
+          "dietary": ["vegetarian"],
+          "variants": []
+        }
+      ]
+    },
+    {
+      "title": "Nachspeisen",
+      "title_secondary": "",
+      "category": "food",
+      "note": "",
+      "items": [
+        {
+          "code": "N1",
+          "name": "TARTUFO IL CLASSICO Zabaione- und Kakaoeis mit Trüffelsauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,50",
+          "price_prefix": "",
+          "allergens": "G",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N2",
+          "name": "Klebreisknödel gebacken mit Sesampaste, Honig und Streuzucker",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,80",
+          "price_prefix": "",
+          "allergens": "N",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N3",
+          "name": "Klebereisknödel gedämpft mit Sesampaste",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,80",
+          "price_prefix": "",
+          "allergens": "N",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N4",
+          "name": "Knusprige Maronitasche",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,90",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N5",
+          "name": "Kokos Panna Cotta mit frischer Mango und Mangosauce",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,10",
+          "price_prefix": "",
+          "allergens": "G",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N6",
+          "name": "Gebackene Bananen in Honig",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "5,80",
+          "price_prefix": "",
+          "allergens": "A,C",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N7",
+          "name": "Hausgemachte knusprige Süßkartoffelbällchen mit Mascarpone gefüllt und Vanillesauce verfeinert",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,60",
+          "price_prefix": "",
+          "allergens": "G",
+          "dietary": [],
+          "variants": []
+        },
+        {
+          "code": "N8",
+          "name": "Yakimochi gebackene Reiskuchen mit Karamell-Milchsauce und Vanilleeis",
+          "name_secondary": "",
+          "description": "",
+          "description_secondary": "",
+          "price": "6,90",
+          "price_prefix": "",
+          "allergens": "G",
+          "dietary": [],
+          "variants": []
+        }
+      ]
+    }
+  ],
+  "allergen_legend": {
+    "A": "Glutenhaltiges Getreide",
+    "B": "Krebstiere",
+    "C": "Eier",
+    "E": "Erdnüsse",
+    "F": "Sojabohnen",
+    "H": "Schalenfrüchte (Nüsse)",
+    "N": "Sesamsamen",
+    "R": "Weichtiere"
+  },
+  "metadata": {
+    "languages": ["German"],
+    "currency": "EUR"
+  }
+}

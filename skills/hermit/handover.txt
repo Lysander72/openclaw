@@ -1,0 +1,1 @@
+YYMMDD HH:MM:SS ANTIGRAVITY: SKILL_SCAFFOLDED - The Hermit OpenClaw skill (mcp_server.py + SKILL.md) has been scaffolded. Awaiting Engineer/Architect to launch G-Earth, proxy Nitro through port 9092, and retrieve the HEADER_MOVE, HEADER_CHAT, and HEADER_CHAT_IN values to finalize the integration.
