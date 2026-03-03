@@ -84,15 +84,51 @@ const resolvePluginSdkAliasFile = (params: {
   return null;
 };
 
-const resolvePluginSdkAlias = (): string | null =>
-  resolvePluginSdkAliasFile({ srcFile: "index.ts", distFile: "index.js" });
+const resolvePluginSdkAlias = (modulePath?: string): string | null =>
+  resolvePluginSdkAliasFile({ srcFile: "index.ts", distFile: "index.js", modulePath });
 
-const resolvePluginSdkAccountIdAlias = (): string | null => {
-  return resolvePluginSdkAliasFile({ srcFile: "account-id.ts", distFile: "account-id.js" });
+const resolvePluginSdkAccountIdAlias = (modulePath?: string): string | null => {
+  return resolvePluginSdkAliasFile({
+    srcFile: "account-id.ts",
+    distFile: "account-id.js",
+    modulePath,
+  });
 };
+
+const resolvePluginSdkKeyedAsyncQueueAlias = (modulePath?: string): string | null => {
+  return resolvePluginSdkAliasFile({
+    srcFile: "keyed-async-queue.ts",
+    distFile: "keyed-async-queue.js",
+    modulePath,
+  });
+};
+
+/**
+ * Build the complete set of jiti aliases for plugin-sdk sub-path imports.
+ * Accepts an optional modulePath override for testing.
+ */
+function buildPluginSdkAliases(modulePath?: string): Record<string, string> | null {
+  const pluginSdkAlias = resolvePluginSdkAlias(modulePath);
+  const pluginSdkAccountIdAlias = resolvePluginSdkAccountIdAlias(modulePath);
+  const pluginSdkKeyedAsyncQueueAlias = resolvePluginSdkKeyedAsyncQueueAlias(modulePath);
+
+  const aliases: Record<string, string> = {};
+  if (pluginSdkAlias) {
+    aliases["openclaw/plugin-sdk"] = pluginSdkAlias;
+  }
+  if (pluginSdkAccountIdAlias) {
+    aliases["openclaw/plugin-sdk/account-id"] = pluginSdkAccountIdAlias;
+  }
+  if (pluginSdkKeyedAsyncQueueAlias) {
+    aliases["openclaw/plugin-sdk/keyed-async-queue"] = pluginSdkKeyedAsyncQueueAlias;
+  }
+
+  return Object.keys(aliases).length > 0 ? aliases : null;
+}
 
 export const __testing = {
   resolvePluginSdkAliasFile,
+  buildPluginSdkAliases,
 };
 
 function buildCacheKey(params: {
@@ -433,21 +469,11 @@ export function loadOpenClawPlugins(options: PluginLoadOptions = {}): PluginRegi
     if (jitiLoader) {
       return jitiLoader;
     }
-    const pluginSdkAlias = resolvePluginSdkAlias();
-    const pluginSdkAccountIdAlias = resolvePluginSdkAccountIdAlias();
+    const pluginSdkAliases = buildPluginSdkAliases();
     jitiLoader = createJiti(import.meta.url, {
       interopDefault: true,
       extensions: [".ts", ".tsx", ".mts", ".cts", ".mtsx", ".ctsx", ".js", ".mjs", ".cjs", ".json"],
-      ...(pluginSdkAlias || pluginSdkAccountIdAlias
-        ? {
-            alias: {
-              ...(pluginSdkAlias ? { "openclaw/plugin-sdk": pluginSdkAlias } : {}),
-              ...(pluginSdkAccountIdAlias
-                ? { "openclaw/plugin-sdk/account-id": pluginSdkAccountIdAlias }
-                : {}),
-            },
-          }
-        : {}),
+      ...(pluginSdkAliases ? { alias: pluginSdkAliases } : {}),
     });
     return jitiLoader;
   };
