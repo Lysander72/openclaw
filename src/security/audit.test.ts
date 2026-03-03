@@ -1387,6 +1387,47 @@ description: test skill
     expect(finding?.detail).toContain("tools.exec.applyPatch.workspaceOnly=false");
   });
 
+  it("flags voice-call skipSignatureVerification as a dangerous flag", async () => {
+    const cfg: OpenClawConfig = {
+      plugins: {
+        entries: {
+          "voice-call": {
+            config: { skipSignatureVerification: true },
+          },
+        },
+      },
+    };
+
+    const res = await audit(cfg);
+    const finding = res.findings.find((f) => f.checkId === "config.insecure_or_dangerous_flags");
+
+    expect(finding).toBeTruthy();
+    expect(finding?.detail).toContain(
+      "plugins.entries.voice-call.config.skipSignatureVerification=true",
+    );
+  });
+
+  it("does not flag voice-call skipSignatureVerification when absent or false", async () => {
+    const cfgAbsent: OpenClawConfig = {};
+    const cfgFalse: OpenClawConfig = {
+      plugins: {
+        entries: {
+          "voice-call": {
+            config: { skipSignatureVerification: false },
+          },
+        },
+      },
+    };
+
+    for (const cfg of [cfgAbsent, cfgFalse]) {
+      const res = await audit(cfg);
+      const finding = res.findings.find((f) => f.checkId === "config.insecure_or_dangerous_flags");
+      if (finding) {
+        expect(finding.detail).not.toContain("skipSignatureVerification");
+      }
+    }
+  });
+
   it("flags non-loopback Control UI without allowed origins", async () => {
     const cfg: OpenClawConfig = {
       gateway: {
