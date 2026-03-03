@@ -997,4 +997,27 @@ describe("loadOpenClawPlugins", () => {
     );
     expect(resolved).toBe(srcFile);
   });
+
+  it("buildPluginSdkAliases includes keyed-async-queue alias", () => {
+    const root = makeTempDir();
+    // Create all three plugin-sdk files in both src and dist
+    for (const dir of ["src", "dist"]) {
+      const ext = dir === "src" ? ".ts" : ".js";
+      const sdkDir = path.join(root, dir, "plugin-sdk");
+      fs.mkdirSync(sdkDir, { recursive: true });
+      fs.writeFileSync(path.join(sdkDir, `index${ext}`), "export {};\n", "utf-8");
+      fs.writeFileSync(path.join(sdkDir, `account-id${ext}`), "export {};\n", "utf-8");
+      fs.writeFileSync(path.join(sdkDir, `keyed-async-queue${ext}`), "export {};\n", "utf-8");
+    }
+
+    const aliases = __testing.buildPluginSdkAliases(
+      path.join(root, "dist", "plugins", "loader.js"),
+    );
+
+    expect(aliases).toBeDefined();
+    expect(aliases!["openclaw/plugin-sdk"]).toBeDefined();
+    expect(aliases!["openclaw/plugin-sdk/account-id"]).toBeDefined();
+    expect(aliases!["openclaw/plugin-sdk/keyed-async-queue"]).toBeDefined();
+    expect(aliases!["openclaw/plugin-sdk/keyed-async-queue"]).toContain("keyed-async-queue");
+  });
 });
