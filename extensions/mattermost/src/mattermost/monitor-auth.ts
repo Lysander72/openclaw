@@ -26,15 +26,19 @@ export function resolveMattermostEffectiveAllowFromLists(params: {
   groupAllowFrom?: Array<string | number> | null;
   storeAllowFrom?: Array<string | number> | null;
   dmPolicy?: string | null;
+  groupAuthIncludesPairingStore?: boolean | null;
 }): {
   effectiveAllowFrom: string[];
   effectiveGroupAllowFrom: string[];
+  /** Group allowlist without pairing store (for command authorization). */
+  configuredGroupAllowFrom: string[];
 } {
   return resolveEffectiveAllowFromLists({
     allowFrom: normalizeMattermostAllowList(params.allowFrom ?? []),
     groupAllowFrom: normalizeMattermostAllowList(params.groupAllowFrom ?? []),
     storeAllowFrom: normalizeMattermostAllowList(params.storeAllowFrom ?? []),
     dmPolicy: params.dmPolicy,
+    groupAuthIncludesPairingStore: params.groupAuthIncludesPairingStore,
   });
 }
 

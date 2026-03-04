@@ -177,6 +177,8 @@ async function resolveTelegramCommandAuth(params: {
     isForum,
     messageThreadId,
     groupAllowFrom,
+    groupAuthIncludesPairingStore: telegramCfg.groupAuthIncludesPairingStore,
+    dmPolicy: telegramCfg.dmPolicy,
     resolveTelegramGroupConfig,
   });
   const {
@@ -186,7 +188,7 @@ async function resolveTelegramCommandAuth(params: {
     groupConfig,
     topicConfig,
     groupAllowOverride,
-    effectiveGroupAllow,
+    configuredGroupAllowFrom,
     hasGroupAllowOverride,
   } = groupAllowContext;
   // Use direct config dmPolicy override if available for DMs
@@ -215,12 +217,14 @@ async function resolveTelegramCommandAuth(params: {
     return await sendAuthMessage("You are not authorized to use this command.");
   };
 
+  // Use configuredGroupAllowFrom (without pairing store) for native command authorization.
+  // Commands should only be authorized for explicitly configured users.
   const baseAccess = evaluateTelegramGroupBaseAccess({
     isGroup,
     groupConfig,
     topicConfig,
     hasGroupAllowOverride,
-    effectiveGroupAllow,
+    effectiveGroupAllow: configuredGroupAllowFrom,
     senderId,
     senderUsername,
     enforceAllowOverride: requireAuth,
@@ -243,7 +247,7 @@ async function resolveTelegramCommandAuth(params: {
     telegramCfg,
     topicConfig,
     groupConfig,
-    effectiveGroupAllow,
+    effectiveGroupAllow: configuredGroupAllowFrom,
     senderId,
     senderUsername,
     resolveGroupPolicy,
@@ -274,14 +278,17 @@ async function resolveTelegramCommandAuth(params: {
     storeAllowFrom: isGroup ? [] : storeAllowFrom,
     dmPolicy: effectiveDmPolicy,
   });
-  const senderAllowed = isSenderAllowed({
-    allow: dmAllow,
+  // Use configuredGroupAllowFrom for group command auth, dmAllow for DM command auth
+  // (matches pattern in bot-message-context.ts)
+  const allowForCommands = isGroup ? configuredGroupAllowFrom : dmAllow;
+  const senderAllowedForCommands = isSenderAllowed({
+    allow: allowForCommands,
     senderId,
     senderUsername,
   });
   const commandAuthorized = resolveCommandAuthorizedFromAuthorizers({
     useAccessGroups,
-    authorizers: [{ configured: dmAllow.hasEntries, allowed: senderAllowed }],
+    authorizers: [{ configured: allowForCommands.hasEntries, allowed: senderAllowedForCommands }],
     modeWhenAccessGroupsOff: "configured",
   });
   if (requireAuth && !commandAuthorized) {

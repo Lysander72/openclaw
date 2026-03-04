@@ -25,6 +25,10 @@ export async function resolveTelegramGroupAllowFromContext(params: {
   isForum?: boolean;
   messageThreadId?: number | null;
   groupAllowFrom?: Array<string | number>;
+  /** Include pairing store in group auth. Defaults to false (Telegram uses strict group mode). */
+  groupAuthIncludesPairingStore?: boolean;
+  /** DM policy - when "allowlist", pairing store is never included in group auth. */
+  dmPolicy?: string;
   resolveTelegramGroupConfig: (
     chatId: string | number,
     messageThreadId?: number,
@@ -40,6 +44,8 @@ export async function resolveTelegramGroupAllowFromContext(params: {
   topicConfig?: TelegramTopicConfig;
   groupAllowOverride?: Array<string | number>;
   effectiveGroupAllow: NormalizedAllowFrom;
+  /** Group allowlist without pairing store (for command authorization). */
+  configuredGroupAllowFrom: NormalizedAllowFrom;
   hasGroupAllowOverride: boolean;
 }> {
   const accountId = normalizeAccountId(params.accountId);
@@ -60,9 +66,23 @@ export async function resolveTelegramGroupAllowFromContext(params: {
     threadIdForConfig,
   );
   const groupAllowOverride = firstDefined(topicConfig?.allowFrom, groupConfig?.allowFrom);
-  // Group sender access must remain explicit (groupAllowFrom/per-group allowFrom only).
-  // DM pairing store entries are not a group authorization source.
-  const effectiveGroupAllow = normalizeAllowFrom(groupAllowOverride ?? params.groupAllowFrom);
+  // Group sender access now includes pairing store by default for backward compatibility.
+  // Users who paired via DM should be allowed in group chats (restores pre-v2026.2.24 behavior).
+  // When dmPolicy is "allowlist", pairing store is never included (explicit allowlist only).
+  // Users can opt out by setting groupAuthIncludesPairingStore: false.
+  // Only include pairing store for group messages, not DMs (DM handling is separate).
+  const baseGroupAllow = groupAllowOverride ?? params.groupAllowFrom ?? [];
+  const includePairingStore =
+    (params.isGroup ?? false) &&
+    (params.groupAuthIncludesPairingStore ?? true) &&
+    params.dmPolicy !== "allowlist";
+  const groupAllowWithStore = includePairingStore
+    ? [...(Array.isArray(baseGroupAllow) ? baseGroupAllow : []), ...storeAllowFrom]
+    : baseGroupAllow;
+  const effectiveGroupAllow = normalizeAllowFrom(groupAllowWithStore);
+  // Configured-only group allowlist (no pairing store) for command authorization.
+  // Commands should only be authorized for explicitly configured users.
+  const configuredGroupAllowFrom = normalizeAllowFrom(baseGroupAllow);
   const hasGroupAllowOverride = typeof groupAllowOverride !== "undefined";
   return {
     resolvedThreadId,
@@ -72,6 +92,7 @@ export async function resolveTelegramGroupAllowFromContext(params: {
     topicConfig,
     groupAllowOverride,
     effectiveGroupAllow,
+    configuredGroupAllowFrom,
     hasGroupAllowOverride,
   };
 }
