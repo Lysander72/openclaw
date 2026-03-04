@@ -218,29 +218,6 @@ const LOCAL_PROVIDER_HINTS: Record<string, string> = {
 
 function buildUnknownModelError(
   provider: string,
-  modelId: string,
-  modelRegistry?: ModelRegistry,
-): string {
-  const base = `Unknown model: ${provider}/${modelId}`;
+  const base = `Unknown model: ${provider}/${modelId}.`;
   const parts: string[] = [base];
-
-  // Always surface the auth-configuration hint for local providers first —
-  // this must not be suppressed even when a fuzzy cross-provider match exists,
-  // because the real fix for the user is to configure the local provider, not
-  // to switch to a cloud model.
-  const hint = LOCAL_PROVIDER_HINTS[provider.toLowerCase()];
-  if (hint) {
-    parts.push(hint);
-  }
-
-  // Append a fuzzy "Did you mean?" suggestion when a registry is available.
-  // Only emit the suggestion if it comes from the same provider; cross-provider
-  // matches are too likely to mislead users who have a local provider
-  // misconfiguration.
-  if (modelRegistry) {
-    const suggestion = findSimilarModel(provider, modelId, modelRegistry);
-    if (suggestion && suggestion.toLowerCase().startsWith(`${provider.toLowerCase()}/`)) {
-  }
-
-  return parts.join(" ");
 }
