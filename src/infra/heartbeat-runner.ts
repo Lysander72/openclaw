@@ -237,6 +237,33 @@ export function resolveHeartbeatIntervalMs(
   return ms;
 }
 
+/** Resolve jitter for cold-start staggering. Explicit config or 10% of interval. Clamped to intervalMs. */
+export function resolveHeartbeatJitterMs(
+  heartbeat: HeartbeatConfig | undefined,
+  intervalMs: number,
+): number {
+  let jitterMs: number;
+  const raw = heartbeat?.jitter?.trim();
+  if (raw) {
+    try {
+      const ms = parseDurationMs(raw, { defaultUnit: "m" });
+      jitterMs = ms >= 0 ? ms : Math.floor(intervalMs * 0.1);
+    } catch {
+      jitterMs = Math.floor(intervalMs * 0.1);
+    }
+  } else {
+    jitterMs = Math.floor(intervalMs * 0.1);
+  }
+  // Clamp so the first run never waits longer than the interval itself
+  if (jitterMs > intervalMs) {
+    log.warn(
+      `heartbeat: jitter (${raw ?? "default"}) exceeds interval; clamped to ${intervalMs}ms`,
+    );
+    return intervalMs;
+  }
+  return jitterMs;
+}
+
 export function resolveHeartbeatPrompt(cfg: OpenClawConfig, heartbeat?: HeartbeatConfig) {
   return resolveHeartbeatPromptText(heartbeat?.prompt ?? cfg.agents?.defaults?.heartbeat?.prompt);
 }
@@ -1000,14 +1027,20 @@ export function startHeartbeatRunner(opts: {
   };
   let initialized = false;
 
-  const resolveNextDue = (now: number, intervalMs: number, prevState?: HeartbeatAgentState) => {
+  const resolveNextDue = (
+    now: number,
+    intervalMs: number,
+    jitterMs: number,
+    prevState?: HeartbeatAgentState,
+  ) => {
     if (typeof prevState?.lastRunMs === "number") {
       return prevState.lastRunMs + intervalMs;
     }
     if (prevState && prevState.intervalMs === intervalMs && prevState.nextDueMs > now) {
       return prevState.nextDueMs;
     }
-    return now + intervalMs;
+    // Cold start: stagger with jitter to avoid thundering herd
+    return now + intervalMs + Math.floor(Math.random() * jitterMs);
   };
 
   const advanceAgentSchedule = (agent: HeartbeatAgentState, now: number) => {
@@ -1036,7 +1069,8 @@ export function startHeartbeatRunner(opts: {
     if (!Number.isFinite(nextDue)) {
       return;
     }
-    const delay = Math.max(0, nextDue - now);
+    // Cap at Node's signed-32-bit setTimeout limit (~24.8 days); scheduleNext re-fires on the next tick.
+    const delay = Math.min(Math.max(0, nextDue - now), 0x7fff_ffff);
     state.timer = setTimeout(() => {
       state.timer = null;
       requestHeartbeatNow({ reason: "interval", coalesceMs: 0 });
@@ -1060,7 +1094,8 @@ export function startHeartbeatRunner(opts: {
       }
       intervals.push(intervalMs);
       const prevState = prevAgents.get(agent.agentId);
-      const nextDueMs = resolveNextDue(now, intervalMs, prevState);
+      const jitterMs = resolveHeartbeatJitterMs(agent.heartbeat, intervalMs);
+      const nextDueMs = resolveNextDue(now, intervalMs, jitterMs, prevState);
       nextAgents.set(agent.agentId, {
         agentId: agent.agentId,
         heartbeat: agent.heartbeat,
