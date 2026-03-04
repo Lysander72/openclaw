@@ -5,7 +5,11 @@ read_when:
   - まずドライランで確認したいとき
 title: "uninstall"
 x-i18n:
-  source_path: "docs/cli/uninstall.md"
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 8d6c3890923f18f95c12b76443d649a6b404934ebd054fb86a9fa1abae843fe4
+  source_path: cli/uninstall.md
   workflow: 15
 ---
 
