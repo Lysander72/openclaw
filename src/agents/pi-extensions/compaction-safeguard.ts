@@ -7,6 +7,7 @@ import { openBoundaryFile } from "../../infra/boundary-file-read.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import {
   BASE_CHUNK_RATIO,
+  type CompactionSummarizationInstructions,
   MIN_CHUNK_RATIO,
   SAFETY_MARGIN,
   SUMMARIZATION_OVERHEAD_TOKENS,
@@ -34,6 +35,17 @@ const MAX_TOOL_FAILURE_CHARS = 240;
 const DEFAULT_RECENT_TURNS_PRESERVE = 3;
 const MAX_RECENT_TURNS_PRESERVE = 12;
 const MAX_RECENT_TURN_TEXT_CHARS = 600;
+const REQUIRED_SUMMARY_SECTIONS = [
+  "## Decisions",
+  "## Open TODOs",
+  "## Constraints/Rules",
+  "## Pending user asks",
+  "## Exact identifiers",
+] as const;
+const STRICT_EXACT_IDENTIFIERS_INSTRUCTION =
+  "For ## Exact identifiers, preserve literal values exactly as seen (IDs, URLs, file paths, ports, hashes, dates, times).";
+const POLICY_OFF_EXACT_IDENTIFIERS_INSTRUCTION =
+  "For ## Exact identifiers, do not include literal identifiers. Write: N/A (identifier policy off).";
 
 type ToolFailure = {
   toolCallId: string;
@@ -376,6 +388,43 @@ function formatPreservedTurnsSection(messages: AgentMessage[]): string {
   return `\n\n## Recent turns preserved verbatim\n${lines.join("\n")}`;
 }
 
+function resolveExactIdentifierSectionInstruction(
+  summarizationInstructions?: CompactionSummarizationInstructions,
+): string {
+  const policy = summarizationInstructions?.identifierPolicy ?? "strict";
+  if (policy === "off") {
+    return POLICY_OFF_EXACT_IDENTIFIERS_INSTRUCTION;
+  }
+  if (policy === "custom") {
+    const custom = summarizationInstructions?.identifierInstructions?.trim();
+    if (custom) {
+      return `For ## Exact identifiers, follow this policy:\n${custom}`;
+    }
+  }
+  return STRICT_EXACT_IDENTIFIERS_INSTRUCTION;
+}
+
+function buildCompactionStructureInstructions(
+  customInstructions?: string,
+  summarizationInstructions?: CompactionSummarizationInstructions,
+): string {
+  const identifierSectionInstruction =
+    resolveExactIdentifierSectionInstruction(summarizationInstructions);
+  const sectionsTemplate = [
+    "Produce a compact, factual summary with these exact section headings:",
+    ...REQUIRED_SUMMARY_SECTIONS,
+    identifierSectionInstruction,
+    "Do not omit unresolved asks from the user.",
+  ].join("\n");
+  const custom = customInstructions?.trim();
+  if (!custom) {
+    return sectionsTemplate;
+  }
+  // summarizeInStages already wraps custom instructions once with "Additional focus:".
+  // Keep this helper label-free to avoid nested/duplicated headers.
+  return `${sectionsTemplate}\n\n${custom}`;
+}
+
 function appendSummarySection(summary: string, section: string): string {
   if (!section) {
     return summary;
@@ -484,6 +533,10 @@ export default function compactionSafeguardExtension(api: ExtensionAPI): void {
       const turnPrefixMessages = preparation.turnPrefixMessages ?? [];
       let messagesToSummarize = preparation.messagesToSummarize;
       const recentTurnsPreserve = resolveRecentTurnsPreserve(runtime?.recentTurnsPreserve);
+      const structuredInstructions = buildCompactionStructureInstructions(
+        customInstructions,
+        summarizationInstructions,
+      );
 
       const maxHistoryShare = runtime?.maxHistoryShare ?? 0.5;
 
@@ -538,7 +591,7 @@ export default function compactionSafeguardExtension(api: ExtensionAPI): void {
                   reserveTokens: Math.max(1, Math.floor(preparation.settings.reserveTokens)),
                   maxChunkTokens: droppedMaxChunkTokens,
                   contextWindow: contextWindowTokens,
-                  customInstructions,
+                  customInstructions: structuredInstructions,
                   summarizationInstructions,
                   previousSummary: preparation.previousSummary,
                 });
@@ -589,7 +642,7 @@ export default function compactionSafeguardExtension(api: ExtensionAPI): void {
               reserveTokens,
               maxChunkTokens,
               contextWindow: contextWindowTokens,
-              customInstructions,
+              customInstructions: structuredInstructions,
               summarizationInstructions,
               previousSummary: effectivePreviousSummary,
             })
@@ -605,7 +658,7 @@ export default function compactionSafeguardExtension(api: ExtensionAPI): void {
           reserveTokens,
           maxChunkTokens,
           contextWindow: contextWindowTokens,
-          customInstructions: TURN_PREFIX_INSTRUCTIONS,
+          customInstructions: `${TURN_PREFIX_INSTRUCTIONS}\n\n${structuredInstructions}`,
           summarizationInstructions,
           previousSummary: undefined,
         });
@@ -649,6 +702,7 @@ export const __testing = {
   formatToolFailuresSection,
   splitPreservedRecentTurns,
   formatPreservedTurnsSection,
+  buildCompactionStructureInstructions,
   appendSummarySection,
   resolveRecentTurnsPreserve,
   computeAdaptiveChunkRatio,
