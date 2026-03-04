@@ -189,16 +189,17 @@ export const dispatchTelegramMessage = async ({
   const mediaLocalRoots = getAgentScopedMediaLocalRoots(cfg, route.agentId);
   const archivedAnswerPreviews: ArchivedPreview[] = [];
   const archivedReasoningPreviewIds: number[] = [];
+  const shouldSplitPreviewMessages = streamMode !== "partial";
   const createDraftLane = (laneName: LaneName, enabled: boolean): DraftLaneState => {
-    const useMessagePreviewTransportForDmReasoning =
-      laneName === "reasoning" && threadSpec?.scope === "dm" && canStreamAnswerDraft;
+    const useDmMessageTransport =
+      threadSpec?.scope === "dm" && canStreamAnswerDraft;
     const stream = enabled
       ? createTelegramDraftStream({
           api: bot.api,
           chatId,
           maxChars: draftMaxChars,
           thread: threadSpec,
-          previewTransport: useMessagePreviewTransportForDmReasoning ? "message" : "auto",
+          previewTransport: useDmMessageTransport ? "message" : "auto",
           replyToMessageId: draftReplyToMessageId,
           minInitialChars: draftMinInitialChars,
           renderText: renderDraftPreview,
@@ -315,10 +316,15 @@ export const dispatchTelegramMessage = async ({
     const split = splitTextIntoLaneSegments(text);
     const hasAnswerSegment = split.segments.some((segment) => segment.lane === "answer");
     if (hasAnswerSegment && finalizedPreviewByLane.answer) {
-      // Some providers can emit the first partial of a new assistant message before
-      // onAssistantMessageStart() arrives. Rotate preemptively so we do not edit
-      // the previously finalized preview message with the next message's text.
-      skipNextAnswerMessageStartRotation = rotateAnswerLaneForNewAssistantMessage();
+      if (shouldSplitPreviewMessages) {
+        // Some providers can emit the first partial of a new assistant message before
+        // onAssistantMessageStart() arrives. Rotate preemptively so we do not edit
+        // the previously finalized preview message with the next message's text.
+        skipNextAnswerMessageStartRotation = rotateAnswerLaneForNewAssistantMessage();
+      } else {
+        // In partial (coalesced) mode, allow continued editing of the same message.
+        finalizedPreviewByLane.answer = false;
+      }
     }
     for (const segment of split.segments) {
       if (segment.lane === "reasoning") {
@@ -451,6 +457,7 @@ export const dispatchTelegramMessage = async ({
     archivedAnswerPreviews,
     finalizedPreviewByLane,
     draftMaxChars,
+    keepStreamAlive: !shouldSplitPreviewMessages,
     applyTextToPayload,
     sendPayload,
     flushDraftLane,
@@ -628,8 +635,11 @@ export const dispatchTelegramMessage = async ({
         onAssistantMessageStart: answerLane.stream
           ? async () => {
               reasoningStepState.resetForNextStep();
-              if (skipNextAnswerMessageStartRotation) {
+              if (skipNextAnswerMessageStartRotation || !shouldSplitPreviewMessages) {
                 skipNextAnswerMessageStartRotation = false;
+                // In partial (coalesced) mode, reset lane tracking state but keep
+                // the same stream message — allowing continued editing in place.
+                resetDraftLaneState(answerLane);
                 finalizedPreviewByLane.answer = false;
                 return;
               }
@@ -670,7 +680,11 @@ export const dispatchTelegramMessage = async ({
       if (!stream) {
         continue;
       }
-      const shouldClear = !finalizedPreviewByLane[laneState.laneName];
+      // In partial (coalesced) mode, the preview message IS the final message —
+      // preserve it even if finalizedPreviewByLane was reset between turns.
+      const hasVisiblePreview =
+        !shouldSplitPreviewMessages && typeof laneState.lane.stream?.messageId() === "number";
+      const shouldClear = !finalizedPreviewByLane[laneState.laneName] && !hasVisiblePreview;
       const existing = streamCleanupStates.get(stream);
       if (!existing) {
         streamCleanupStates.set(stream, { shouldClear });

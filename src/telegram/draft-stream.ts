@@ -325,6 +325,8 @@ export function createTelegramDraftStream(params: {
 
   const forceNewMessage = () => {
     generation += 1;
+    streamState.stopped = false;
+    streamState.final = false;
     streamMessageId = undefined;
     if (previewTransport === "draft") {
       streamDraftId = allocateTelegramDraftId();

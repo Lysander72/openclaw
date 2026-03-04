@@ -55,6 +55,9 @@ type CreateLaneTextDelivererParams = {
   archivedAnswerPreviews: ArchivedPreview[];
   finalizedPreviewByLane: Record<LaneName, boolean>;
   draftMaxChars: number;
+  /** When true, do not stop the draft stream during intermediate finals so it can
+   *  continue editing the same message across tool-call boundaries (partial mode). */
+  keepStreamAlive?: boolean;
   applyTextToPayload: (payload: ReplyPayload, text: string) => ReplyPayload;
   sendPayload: (payload: ReplyPayload) => Promise<boolean>;
   flushDraftLane: (lane: DraftLaneState) => Promise<void>;
@@ -359,7 +362,7 @@ export function createLaneTextDeliverer(params: CreateLaneTextDelivererParams) {
           laneName,
           text,
           previewButtons,
-          stopBeforeEdit: true,
+          stopBeforeEdit: !params.keepStreamAlive,
           skipRegressive: "existingOnly",
           context: "final",
         });
@@ -372,7 +375,9 @@ export function createLaneTextDeliverer(params: CreateLaneTextDelivererParams) {
           `telegram: preview final too long for edit (${text.length} > ${params.draftMaxChars}); falling back to standard send`,
         );
       }
-      await params.stopDraftLane(lane);
+      if (!params.keepStreamAlive) {
+        await params.stopDraftLane(lane);
+      }
       const delivered = await params.sendPayload(params.applyTextToPayload(payload, text));
       return delivered ? "sent" : "skipped";
     }
