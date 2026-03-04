@@ -1287,8 +1287,11 @@ export async function runEmbeddedPiAgent(
             };
           }
 
-          log.debug(
-            `embedded run done: runId=${params.runId} sessionId=${params.sessionId} durationMs=${Date.now() - started} aborted=${aborted}`,
+          const totalDurationMs = Date.now() - started;
+          const ttftMs = attempt.firstTokenMs;
+          const streamingMs = ttftMs != null ? totalDurationMs - ttftMs : undefined;
+          log.info(
+            `[PERF] embedded run done: runId=${params.runId} sessionId=${params.sessionId} provider=${provider}/${modelId} durationMs=${totalDurationMs} ttftMs=${ttftMs ?? "n/a"} streamingMs=${streamingMs ?? "n/a"} aborted=${aborted}`,
           );
           if (lastProfileId) {
             await markAuthProfileGood({
@@ -1306,7 +1309,7 @@ export async function runEmbeddedPiAgent(
           return {
             payloads: payloads.length ? payloads : undefined,
             meta: {
-              durationMs: Date.now() - started,
+              durationMs: totalDurationMs,
               agentMeta,
               aborted,
               systemPromptReport: attempt.systemPromptReport,
