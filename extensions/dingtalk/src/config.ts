@@ -88,6 +88,9 @@ export const DingtalkConfigSchema = z.object({
   /** Async task mode configuration */
   asyncMode: AsyncTaskModeConfigSchema.optional(),
 
+  /** Multi-account configuration (keyed by account ID) */
+  accounts: z.record(z.string(), z.any()).optional(),
+
   /** Jarvis persona configuration */
   persona: z
     .object({

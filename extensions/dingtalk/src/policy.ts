@@ -1,17 +1,17 @@
 import type { ChannelGroupContext, GroupToolPolicyConfig } from "openclaw/plugin-sdk";
-import type { DingTalkConfig } from "./types.js";
+import type { DingtalkConfig } from "./types.js";
 
-export type DingTalkAllowlistMatch = {
+export type DingtalkAllowlistMatch = {
   allowed: boolean;
   matchKey?: string;
   matchSource?: "wildcard" | "id" | "name";
 };
 
-export function resolveDingTalkAllowlistMatch(params: {
+export function resolveDingtalkAllowlistMatch(params: {
   allowFrom: Array<string | number>;
   senderId: string;
   senderName?: string | null;
-}): DingTalkAllowlistMatch {
+}): DingtalkAllowlistMatch {
   const allowFrom = params.allowFrom
     .map((entry) => String(entry).trim().toLowerCase())
     .filter(Boolean);
@@ -36,7 +36,7 @@ export function resolveDingTalkAllowlistMatch(params: {
   return { allowed: false };
 }
 
-export function isDingTalkGroupAllowed(params: {
+export function isDingtalkGroupAllowed(params: {
   groupPolicy: "open" | "allowlist" | "disabled";
   allowFrom: Array<string | number>;
   senderId: string;
@@ -49,22 +49,22 @@ export function isDingTalkGroupAllowed(params: {
   if (groupPolicy === "open") {
     return true;
   }
-  return resolveDingTalkAllowlistMatch(params).allowed;
+  return resolveDingtalkAllowlistMatch(params).allowed;
 }
 
-export function resolveDingTalkGroupToolPolicy(
+export function resolveDingtalkGroupToolPolicy(
   params: ChannelGroupContext,
 ): GroupToolPolicyConfig | undefined {
-  const cfg = params.cfg.channels?.dingtalk as DingTalkConfig | undefined;
+  const cfg = params.cfg.channels?.dingtalk as DingtalkConfig | undefined;
   if (!cfg) {
     return undefined;
   }
   return undefined;
 }
 
-export function resolveDingTalkReplyPolicy(params: {
+export function resolveDingtalkReplyPolicy(params: {
   isDirectMessage: boolean;
-  globalConfig?: DingTalkConfig;
+  globalConfig?: DingtalkConfig;
 }): { requireMention: boolean } {
   if (params.isDirectMessage) {
     return { requireMention: false };

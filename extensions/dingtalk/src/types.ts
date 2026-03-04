@@ -5,6 +5,14 @@ import type { DingtalkConfig } from "./config.js";
 export type { DingtalkConfig };
 
 /**
+ * Account-specific config (extends base config with account metadata)
+ */
+export interface DingtalkAccountConfig extends DingtalkConfig {
+  /** Account display name */
+  name?: string;
+}
+
+/**
  * Rich text message element
  * Used for various element types in richText messages
  */
@@ -140,12 +148,18 @@ export interface DingtalkSendResult {
 export interface ResolvedDingtalkAccount {
   /** Account ID */
   accountId: string;
+  /** Account display name */
+  name?: string;
   /** Whether enabled */
   enabled: boolean;
   /** Whether configured (has credentials) */
   configured: boolean;
   /** Client ID */
   clientId?: string;
+  /** Client Secret */
+  clientSecret?: string;
+  /** Merged config */
+  config?: DingtalkConfig;
 }
 
 // ============================================================================
@@ -648,6 +662,10 @@ export interface CalendarDateTime {
 export interface CalendarAttendee {
   /** User unionId */
   id?: string;
+  /** Display name */
+  displayName?: string;
+  /** Whether attendance is optional */
+  isOptional?: boolean;
   /** Response type: required=required, optional=optional */
   responseStatus?: "needsAction" | "declined" | "tentative" | "accepted";
 }
@@ -689,10 +707,16 @@ export interface CreateCalendarEventParams {
   location?: string;
   /** Attendee list */
   attendees?: CalendarAttendee[];
-  /** Reminder settings (minutes in advance) */
-  reminders?: number[];
+  /** Reminder settings */
+  reminders?: CalendarReminder[];
   /** Whether all-day event */
   isAllDay?: boolean;
+  /** Calendar ID (defaults to "primary") */
+  calendarId?: string;
+  /** Recurrence rule */
+  recurrence?: Record<string, unknown>;
+  /** Extra fields to pass through to the API */
+  extra?: Record<string, unknown>;
 }
 
 /**
@@ -741,6 +765,10 @@ export interface UpdateCalendarEventParams {
   location?: string;
   /** Attendee list */
   attendees?: CalendarAttendee[];
+  /** Whether all-day event */
+  isAllDay?: boolean;
+  /** Reminder settings */
+  reminders?: CalendarReminder[];
 }
 
 /**
@@ -755,6 +783,14 @@ export interface ListCalendarEventsParams {
   nextToken?: string;
   /** Page size */
   maxResults?: number;
+  /** Calendar ID (defaults to "primary") */
+  calendarId?: string;
+  /** Minimum time filter (ISO 8601 string) */
+  timeMin?: string;
+  /** Maximum time filter (ISO 8601 string) */
+  timeMax?: string;
+  /** Whether to include deleted events */
+  showDeleted?: boolean;
 }
 
 /**

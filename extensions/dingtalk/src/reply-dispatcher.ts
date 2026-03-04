@@ -4,11 +4,11 @@ import {
   type RuntimeEnv,
   type ReplyPayload,
 } from "openclaw/plugin-sdk";
-import { resolveDingTalkAccount } from "./accounts.js";
-import { getDingTalkRuntime } from "./runtime.js";
-import { replyViaDingTalkWebhook, sendGroupMessageDingTalk } from "./send.js";
+import { resolveDingtalkAccount } from "./accounts.js";
+import { getDingtalkRuntime } from "./runtime.js";
+import { sendMessageDingtalk } from "./send.js";
 
-export type CreateDingTalkReplyDispatcherParams = {
+export type CreateDingtalkReplyDispatcherParams = {
   cfg: ClawdbotConfig;
   agentId: string;
   runtime: RuntimeEnv;
@@ -17,11 +17,11 @@ export type CreateDingTalkReplyDispatcherParams = {
   accountId?: string;
 };
 
-export function createDingTalkReplyDispatcher(params: CreateDingTalkReplyDispatcherParams) {
-  const core = getDingTalkRuntime();
+export function createDingtalkReplyDispatcher(params: CreateDingtalkReplyDispatcherParams) {
+  const core = getDingtalkRuntime();
   const { cfg, agentId, conversationId, sessionWebhook, accountId } = params;
 
-  const account = resolveDingTalkAccount({ cfg, accountId });
+  const account = resolveDingtalkAccount({ cfg, accountId });
 
   const prefixContext = createReplyPrefixContext({
     cfg,
@@ -54,24 +54,16 @@ export function createDingTalkReplyDispatcher(params: CreateDingTalkReplyDispatc
         );
 
         for (const chunk of chunks) {
-          // Prefer session webhook for fast replies (no access token needed)
-          if (sessionWebhook) {
-            await replyViaDingTalkWebhook({
-              sessionWebhook,
-              text: chunk,
-              isMarkdown: true,
-            });
-          } else {
-            await sendGroupMessageDingTalk({
-              cfg,
-              conversationId,
-              text: chunk,
-              accountId,
-            });
-          }
+          const dingtalkCfg = account.config ?? (cfg.channels?.dingtalk as Record<string, unknown>);
+          await sendMessageDingtalk({
+            cfg: dingtalkCfg as import("./types.js").DingtalkConfig,
+            to: conversationId,
+            text: chunk,
+            chatType: sessionWebhook ? "direct" : "group",
+          });
         }
       },
-      onError: (err, info) => {
+      onError: (err: unknown, info: { kind: string }) => {
         params.runtime.error?.(
           `dingtalk[${account.accountId}] ${info.kind} reply failed: ${String(err)}`,
         );

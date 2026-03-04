@@ -146,7 +146,7 @@ export function renderEventCard(event: CalendarEvent): string {
   if (event.attendees?.length) {
     const attendeeNames = event.attendees
       .map((attendee) => {
-        const name = attendee.displayName ?? attendee.id;
+        const name = attendee.displayName ?? attendee.id ?? "unknown";
         const statusIcon =
           attendee.responseStatus === "accepted"
             ? "✓"

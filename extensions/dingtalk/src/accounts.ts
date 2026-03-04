@@ -1,12 +1,12 @@
 import type { ClawdbotConfig } from "openclaw/plugin-sdk";
 import { DEFAULT_ACCOUNT_ID, normalizeAccountId } from "openclaw/plugin-sdk";
-import type { DingTalkConfig, DingTalkAccountConfig, ResolvedDingTalkAccount } from "./types.js";
+import type { DingtalkConfig, DingtalkAccountConfig, ResolvedDingtalkAccount } from "./types.js";
 
 /**
  * List all configured account IDs from the accounts field.
  */
 function listConfiguredAccountIds(cfg: ClawdbotConfig): string[] {
-  const accounts = (cfg.channels?.dingtalk as DingTalkConfig)?.accounts;
+  const accounts = (cfg.channels?.dingtalk as DingtalkConfig)?.accounts;
   if (!accounts || typeof accounts !== "object") {
     return [];
   }
@@ -17,7 +17,7 @@ function listConfiguredAccountIds(cfg: ClawdbotConfig): string[] {
  * List all DingTalk account IDs.
  * If no accounts are configured, returns [DEFAULT_ACCOUNT_ID] for backward compatibility.
  */
-export function listDingTalkAccountIds(cfg: ClawdbotConfig): string[] {
+export function listDingtalkAccountIds(cfg: ClawdbotConfig): string[] {
   const ids = listConfiguredAccountIds(cfg);
   if (ids.length === 0) {
     return [DEFAULT_ACCOUNT_ID];
@@ -28,8 +28,8 @@ export function listDingTalkAccountIds(cfg: ClawdbotConfig): string[] {
 /**
  * Resolve the default account ID.
  */
-export function resolveDefaultDingTalkAccountId(cfg: ClawdbotConfig): string {
-  const ids = listDingTalkAccountIds(cfg);
+export function resolveDefaultDingtalkAccountId(cfg: ClawdbotConfig): string {
+  const ids = listDingtalkAccountIds(cfg);
   if (ids.includes(DEFAULT_ACCOUNT_ID)) {
     return DEFAULT_ACCOUNT_ID;
   }
@@ -42,8 +42,8 @@ export function resolveDefaultDingTalkAccountId(cfg: ClawdbotConfig): string {
 function resolveAccountConfig(
   cfg: ClawdbotConfig,
   accountId: string,
-): DingTalkAccountConfig | undefined {
-  const accounts = (cfg.channels?.dingtalk as DingTalkConfig)?.accounts;
+): DingtalkAccountConfig | undefined {
+  const accounts = (cfg.channels?.dingtalk as DingtalkConfig)?.accounts;
   if (!accounts || typeof accounts !== "object") {
     return undefined;
   }
@@ -54,17 +54,17 @@ function resolveAccountConfig(
  * Merge top-level config with account-specific config.
  * Account-specific fields override top-level fields.
  */
-function mergeDingTalkAccountConfig(cfg: ClawdbotConfig, accountId: string): DingTalkConfig {
-  const dingtalkCfg = cfg.channels?.dingtalk as DingTalkConfig | undefined;
+function mergeDingtalkAccountConfig(cfg: ClawdbotConfig, accountId: string): DingtalkConfig {
+  const dingtalkCfg = cfg.channels?.dingtalk as DingtalkConfig | undefined;
   const { accounts: _ignored, ...base } = dingtalkCfg ?? {};
   const account = resolveAccountConfig(cfg, accountId) ?? {};
-  return { ...base, ...account } as DingTalkConfig;
+  return { ...base, ...account } as DingtalkConfig;
 }
 
 /**
  * Resolve DingTalk credentials from a config.
  */
-export function resolveDingTalkCredentials(cfg?: DingTalkConfig): {
+export function resolveDingtalkCredentials(cfg?: DingtalkConfig): {
   clientId: string;
   clientSecret: string;
 } | null {
@@ -79,24 +79,24 @@ export function resolveDingTalkCredentials(cfg?: DingTalkConfig): {
 /**
  * Resolve a complete DingTalk account with merged config.
  */
-export function resolveDingTalkAccount(params: {
+export function resolveDingtalkAccount(params: {
   cfg: ClawdbotConfig;
   accountId?: string | null;
-}): ResolvedDingTalkAccount {
+}): ResolvedDingtalkAccount {
   const accountId = normalizeAccountId(params.accountId);
-  const dingtalkCfg = params.cfg.channels?.dingtalk as DingTalkConfig | undefined;
+  const dingtalkCfg = params.cfg.channels?.dingtalk as DingtalkConfig | undefined;
 
   const baseEnabled = dingtalkCfg?.enabled !== false;
-  const merged = mergeDingTalkAccountConfig(params.cfg, accountId);
+  const merged = mergeDingtalkAccountConfig(params.cfg, accountId);
   const accountEnabled = merged.enabled !== false;
   const enabled = baseEnabled && accountEnabled;
-  const creds = resolveDingTalkCredentials(merged);
+  const creds = resolveDingtalkCredentials(merged);
 
   return {
     accountId,
     enabled,
     configured: Boolean(creds),
-    name: (merged as DingTalkAccountConfig).name?.trim() || undefined,
+    name: (merged as DingtalkAccountConfig).name?.trim() || undefined,
     clientId: creds?.clientId,
     clientSecret: creds?.clientSecret,
     config: merged,
@@ -106,8 +106,8 @@ export function resolveDingTalkAccount(params: {
 /**
  * List all enabled and configured accounts.
  */
-export function listEnabledDingTalkAccounts(cfg: ClawdbotConfig): ResolvedDingTalkAccount[] {
-  return listDingTalkAccountIds(cfg)
-    .map((accountId) => resolveDingTalkAccount({ cfg, accountId }))
+export function listEnabledDingtalkAccounts(cfg: ClawdbotConfig): ResolvedDingtalkAccount[] {
+  return listDingtalkAccountIds(cfg)
+    .map((accountId) => resolveDingtalkAccount({ cfg, accountId }))
     .filter((account) => account.enabled && account.configured);
 }

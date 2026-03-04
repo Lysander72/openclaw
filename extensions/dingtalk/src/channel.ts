@@ -37,7 +37,7 @@ const meta = {
   docsPath: "/channels/dingtalk",
   docsLabel: "dingtalk",
   blurb: "DingTalk enterprise messaging",
-  aliases: ["ding"],
+  aliases: ["ding"] as string[],
   order: 71,
 } as const;
 

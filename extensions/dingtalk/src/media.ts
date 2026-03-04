@@ -259,7 +259,7 @@ export async function uploadMediaDingtalk(params: {
   try {
     // 构建 FormData
     const formData = new FormData();
-    const blob = new Blob([media], { type: "application/octet-stream" });
+    const blob = new Blob([new Uint8Array(media)], { type: "application/octet-stream" });
     formData.append("media", blob, fileName);
     formData.append("type", mediaType);
 
