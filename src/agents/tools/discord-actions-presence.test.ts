@@ -102,7 +102,7 @@ describe("handleDiscordPresenceAction", () => {
     {
       name: "custom activity using state",
       params: { activityType: "custom", activityState: "Vibing" },
-      expectedActivities: [{ name: "", type: 4, state: "Vibing" }],
+      expectedActivities: [{ name: "Custom Status", type: 4, state: "Vibing" }],
     },
     {
       name: "activity with state",
@@ -199,7 +199,7 @@ describe("handleDiscordPresenceAction", () => {
     });
     expect(mockUpdatePresence).toHaveBeenCalledWith({
       since: null,
-      activities: [{ name: "", type: 4, state: "Shipping features" }],
+      activities: [{ name: "Custom Status", type: 4, state: "Shipping features" }],
       status: "idle",
       afk: false,
     });
@@ -242,6 +242,15 @@ describe("handleDiscordPresenceAction", () => {
     );
   });
 
+  it("rejects invalid avatar base64 buffers", async () => {
+    await expect(
+      updateSelfProfile({
+        buffer: "this is not base64@@",
+        contentType: "image/png",
+      }),
+    ).rejects.toThrow(/must be valid base64/i);
+  });
+
   it("rejects avatar buffers that exceed Discord size limits", async () => {
     const tooLargeBase64 = Buffer.alloc(10 * 1024 * 1024 + 1, 0).toString("base64");
     await expect(
@@ -276,6 +285,45 @@ describe("handleDiscordPresenceAction", () => {
     expect(updateSelfNicknameDiscord).not.toHaveBeenCalled();
     expect(updateCurrentUserAvatarDiscord).not.toHaveBeenCalled();
     expect(mockUpdatePresence).not.toHaveBeenCalled();
+  });
+
+  it("returns partial result in bestEffort mode when one step fails", async () => {
+    updateCurrentUserAvatarDiscord.mockRejectedValueOnce(new Error("avatar upload failed"));
+
+    const result = await updateSelfProfile({
+      guildId: "guild-1",
+      nickname: "Still Apply Nick",
+      buffer: "Zm9v",
+      contentType: "image/png",
+      bestEffort: true,
+    });
+
+    const payload = result.details as {
+      ok: boolean;
+      partial: boolean;
+      updates: Record<string, unknown>;
+      errors: Array<{ step: string; message: string }>;
+    };
+
+    expect(payload.ok).toBe(false);
+    expect(payload.partial).toBe(true);
+    expect(payload.updates).toEqual({
+      nickname: { guildId: "guild-1", nickname: "Still Apply Nick" },
+    });
+    expect(payload.errors).toEqual([{ step: "avatar", message: "avatar upload failed" }]);
+  });
+
+  it("reports applied steps when a later step fails without bestEffort", async () => {
+    updateCurrentUserAvatarDiscord.mockRejectedValueOnce(new Error("avatar upload failed"));
+
+    await expect(
+      updateSelfProfile({
+        guildId: "guild-1",
+        nickname: "Still Apply Nick",
+        buffer: "Zm9v",
+        contentType: "image/png",
+      }),
+    ).rejects.toThrow(/Applied before failure: nickname/);
   });
 
   it("uses accountId for self-profile REST and gateway operations", async () => {

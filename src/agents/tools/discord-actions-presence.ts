@@ -20,6 +20,8 @@ const ACTIVITY_TYPE_MAP: Record<string, number> = {
   competing: 5,
 };
 
+const CUSTOM_STATUS_ACTIVITY_NAME = "Custom Status";
+
 const VALID_STATUSES = new Set(["online", "dnd", "idle", "invisible"]);
 const ALLOWED_AVATAR_MIME_TYPES = new Set([
   "image/png",
@@ -96,7 +98,7 @@ function buildPresencePayload(params: {
     }
 
     const activity: Activity = {
-      name: activityName ?? "",
+      name: activityName ?? (typeNum === 4 ? CUSTOM_STATUS_ACTIVITY_NAME : ""),
       type: typeNum,
     };
 
@@ -195,6 +197,24 @@ function validateAvatarMime(contentType?: string): string {
   return normalized;
 }
 
+function decodeBase64Strict(raw: string): Buffer {
+  const normalized = raw.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+  if (!/^[A-Za-z0-9+/]+=*$/.test(padded)) {
+    throw new Error("Avatar buffer must be valid base64 data.");
+  }
+  const decoded = Buffer.from(padded, "base64");
+  if (decoded.length === 0 && padded.length > 0) {
+    throw new Error("Avatar buffer must be valid base64 data.");
+  }
+  const reEncoded = decoded.toString("base64").replace(/=+$/g, "");
+  const comparable = padded.replace(/=+$/g, "");
+  if (reEncoded !== comparable) {
+    throw new Error("Avatar buffer must be valid base64 data.");
+  }
+  return decoded;
+}
+
 async function resolveAvatarDataUri(params: {
   values: Record<string, unknown>;
   mediaLocalRoots?: readonly string[];
@@ -222,13 +242,13 @@ async function resolveAvatarDataUri(params: {
     if (!payload) {
       throw new Error("Avatar buffer is empty.");
     }
-    const decodedBytes = Buffer.byteLength(payload, "base64");
-    if (decodedBytes > DISCORD_MAX_AVATAR_BYTES) {
+    const decodedBuffer = decodeBase64Strict(payload);
+    if (decodedBuffer.byteLength > DISCORD_MAX_AVATAR_BYTES) {
       throw new Error(
         `Avatar buffer exceeds the Discord limit of ${Math.floor(DISCORD_MAX_AVATAR_BYTES / (1024 * 1024))} MB.`,
       );
     }
-    return `data:${contentType};base64,${payload}`;
+    return `data:${contentType};base64,${decodedBuffer.toString("base64")}`;
   }
 
   const media = await loadWebMediaRaw(mediaUrl as string, {
@@ -237,6 +257,17 @@ async function resolveAvatarDataUri(params: {
   });
   const contentType = validateAvatarMime(hintedContentType ?? media.contentType);
   return `data:${contentType};base64,${media.buffer.toString("base64")}`;
+}
+
+function stringifyError(err: unknown): string {
+  if (err instanceof Error && err.message.trim()) {
+    return err.message.trim();
+  }
+  return String(err);
+}
+
+function listAppliedSelfProfileSteps(updates: Record<string, unknown>): string[] {
+  return ["nickname", "avatar", "presence"].filter((key) => Object.hasOwn(updates, key));
 }
 
 export async function handleDiscordPresenceAction(
@@ -309,51 +340,91 @@ export async function handleDiscordPresenceAction(
     }
 
     const gateway = presenceData ? requireConnectedGateway(accountId) : null;
+    const bestEffort = params.bestEffort === true;
 
     const updates: Record<string, unknown> = {};
+    const errors: Array<{ step: "nickname" | "avatar" | "presence"; message: string }> = [];
+
+    const runSelfProfileStep = async (
+      step: "nickname" | "avatar" | "presence",
+      task: () => Promise<void>,
+    ): Promise<void> => {
+      try {
+        await task();
+      } catch (err) {
+        const message = stringifyError(err);
+        errors.push({ step, message });
+        if (!bestEffort) {
+          const appliedSteps = listAppliedSelfProfileSteps(updates);
+          const appliedMessage =
+            appliedSteps.length > 0 ? ` Applied before failure: ${appliedSteps.join(", ")}.` : "";
+          const normalizedMessage = message.replace(/[.\s]+$/g, "");
+          throw new Error(
+            `Discord self-profile update failed at ${step}: ${normalizedMessage}.${appliedMessage}`,
+            { cause: err },
+          );
+        }
+      }
+    };
 
     if (nickname !== undefined) {
       const guildId = readStringParam(params, "guildId", { required: true });
-      if (accountId) {
-        await updateSelfNicknameDiscord(
-          {
+      await runSelfProfileStep("nickname", async () => {
+        if (accountId) {
+          await updateSelfNicknameDiscord(
+            {
+              guildId,
+              nickname: nickname || null,
+            },
+            { accountId },
+          );
+        } else {
+          await updateSelfNicknameDiscord({
             guildId,
             nickname: nickname || null,
-          },
-          { accountId },
-        );
-      } else {
-        await updateSelfNicknameDiscord({
+          });
+        }
+        updates.nickname = {
           guildId,
           nickname: nickname || null,
-        });
-      }
-      updates.nickname = {
-        guildId,
-        nickname: nickname || null,
-      };
+        };
+      });
     }
 
     if (avatarDataUri) {
-      if (accountId) {
-        await updateCurrentUserAvatarDiscord({ avatar: avatarDataUri }, { accountId });
-      } else {
-        await updateCurrentUserAvatarDiscord({ avatar: avatarDataUri });
-      }
-      updates.avatar = { updated: true };
+      await runSelfProfileStep("avatar", async () => {
+        if (accountId) {
+          await updateCurrentUserAvatarDiscord({ avatar: avatarDataUri }, { accountId });
+        } else {
+          await updateCurrentUserAvatarDiscord({ avatar: avatarDataUri });
+        }
+        updates.avatar = { updated: true };
+      });
     }
 
     if (presenceData && gateway) {
-      gateway.updatePresence(presenceData);
-      updates.presence = {
-        status: presenceData.status,
-        activities: presenceData.activities.map((a) => ({
-          type: a.type,
-          name: a.name,
-          ...(a.url ? { url: a.url } : {}),
-          ...(a.state !== undefined ? { state: a.state } : {}),
-        })),
-      };
+      await runSelfProfileStep("presence", async () => {
+        gateway.updatePresence(presenceData);
+        updates.presence = {
+          status: presenceData.status,
+          activities: presenceData.activities.map((a) => ({
+            type: a.type,
+            name: a.name,
+            ...(a.url ? { url: a.url } : {}),
+            ...(a.state !== undefined ? { state: a.state } : {}),
+          })),
+        };
+      });
+    }
+
+    if (errors.length > 0) {
+      return jsonResult({
+        ok: false,
+        partial: true,
+        selfUserId: selfUser.id,
+        updates,
+        errors,
+      });
     }
 
     return jsonResult({

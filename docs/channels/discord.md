@@ -920,8 +920,15 @@ Default gate behavior:
 Safety behavior:
 
 - action defaults to self (bot account)
-- if `userId` or `memberId` is provided and does not match the bot user id, the action is rejected
+- if `userId`, `memberId`, or `target` is provided and does not match the bot user id, the action is rejected
 - channel/member edits for other users are not permitted through this action
+- when multiple Discord accounts are enabled, pass `accountId` explicitly for `self-profile`
+
+Operational notes:
+
+- nickname changes require a valid `guildId` and Discord permission constraints still apply (for example role hierarchy and `Manage Nicknames`).
+- avatar updates accept PNG/JPEG/GIF/WEBP only and enforce Discord's 10 MB limit.
+- by default, updates are fail-fast. Set `bestEffort: true` to continue remaining steps and return a partial result payload (`ok: false`, `partial: true`, `updates`, `errors`).
 
 Examples:
 
