@@ -368,8 +368,8 @@ export async function handleDiscordPresenceAction(
     };
 
     if (nickname !== undefined) {
-      const guildId = readStringParam(params, "guildId", { required: true });
       await runSelfProfileStep("nickname", async () => {
+        const guildId = readStringParam(params, "guildId", { required: true });
         if (accountId) {
           await updateSelfNicknameDiscord(
             {

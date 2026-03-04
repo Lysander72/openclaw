@@ -236,6 +236,32 @@ describe("handleDiscordPresenceAction", () => {
     await expect(updateSelfProfile({ nickname: "Nick" })).rejects.toThrow(/guildId required/);
   });
 
+  it("continues other steps in bestEffort mode when nickname is missing guildId", async () => {
+    const result = await updateSelfProfile({
+      nickname: "Nick",
+      buffer: "Zm9v",
+      contentType: "image/png",
+      bestEffort: true,
+    });
+
+    const payload = result.details as {
+      ok: boolean;
+      partial: boolean;
+      updates: Record<string, unknown>;
+      errors: Array<{ step: string; message: string }>;
+    };
+
+    expect(payload.ok).toBe(false);
+    expect(payload.partial).toBe(true);
+    expect(payload.updates).toEqual({ avatar: { updated: true } });
+    expect(payload.errors).toHaveLength(1);
+    expect(payload.errors[0]?.step).toBe("nickname");
+    expect(payload.errors[0]?.message).toMatch(/guildId required/i);
+    expect(updateCurrentUserAvatarDiscord).toHaveBeenCalledWith({
+      avatar: "data:image/png;base64,Zm9v",
+    });
+  });
+
   it("rejects avatar buffers without a valid image content type", async () => {
     await expect(updateSelfProfile({ buffer: "Zm9v", contentType: "text/plain" })).rejects.toThrow(
       /avatar updates require PNG, JPEG, GIF, or WEBP/i,

@@ -283,7 +283,7 @@ export async function handleDiscordMessageAction(
   }
 
   if (action === "self-profile") {
-    const effectiveAccountId = accountId ?? readStringParam(params, "accountId");
+    const effectiveAccountId = accountId;
     if (!effectiveAccountId) {
       const tokenBackedAccounts = listTokenSourcedAccounts(listEnabledDiscordAccounts(cfg));
       if (tokenBackedAccounts.length > 1) {
