@@ -239,9 +239,7 @@ function buildUnknownModelError(
   // misconfiguration.
   if (modelRegistry) {
     const suggestion = findSimilarModel(provider, modelId, modelRegistry);
-    if (suggestion && suggestion.startsWith(`${provider}/`)) {
-      parts.push(`Did you mean "${suggestion}"?`);
-    }
+    if (suggestion && suggestion.toLowerCase().startsWith(`${provider.toLowerCase()}/`)) {
   }
 
   return parts.join(" ");
