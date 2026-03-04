@@ -269,7 +269,7 @@ export const dingtalkPlugin = {
   security: {
     collectWarnings: (params: { cfg: PluginConfig }): string[] => {
       const dingtalkCfg = params.cfg.channels?.dingtalk;
-      const groupPolicy = dingtalkCfg?.groupPolicy ?? "allowlist";
+      const groupPolicy = dingtalkCfg?.groupPolicy ?? "open";
       if (groupPolicy !== "open") return [];
       return [
         `- DingTalk groups: groupPolicy="open" allows any member to trigger (mention-gated). Set channels.dingtalk.groupPolicy="allowlist" + channels.dingtalk.groupAllowFrom to restrict senders.`,
