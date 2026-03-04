@@ -282,13 +282,16 @@ export async function handleDiscordMessageAction(
   }
 
   if (action === "self-profile") {
-    const effectiveAccountId = accountId;
+    const enabledAccounts = listEnabledDiscordAccounts(cfg);
+    let effectiveAccountId = accountId;
     if (!effectiveAccountId) {
-      const enabledAccounts = listEnabledDiscordAccounts(cfg);
       if (enabledAccounts.length > 1) {
         throw new Error(
           "accountId required for Discord self-profile updates when multiple Discord accounts are enabled.",
         );
+      }
+      if (enabledAccounts.length === 1) {
+        effectiveAccountId = enabledAccounts[0]?.accountId;
       }
     }
 
