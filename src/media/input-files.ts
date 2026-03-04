@@ -241,7 +241,7 @@ function clampText(text: string, maxChars: number): string {
   return text.slice(0, maxChars);
 }
 
-async function extractPdfContent(params: {
+async function extractPdfContentInner(params: {
   buffer: Buffer;
   limits: InputFileLimits;
 }): Promise<{ text: string; images: InputImageContent[] }> {
@@ -298,6 +298,24 @@ async function extractPdfContent(params: {
   }
 
   return { text, images };
+}
+
+// Wraps PDF extraction with a timeout to prevent hangs on large/malformed PDFs.
+async function extractPdfContent(params: {
+  buffer: Buffer;
+  limits: InputFileLimits;
+}): Promise<{ text: string; images: InputImageContent[] }> {
+  const timeoutMs = 60_000; // 60 second timeout for PDF processing
+  return new Promise<{ text: string; images: InputImageContent[] }>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`PDF processing timed out after ${timeoutMs}ms`)),
+      timeoutMs,
+    );
+    extractPdfContentInner(params).then(
+      (result) => { clearTimeout(timer); resolve(result); },
+      (err) => { clearTimeout(timer); reject(err); },
+    );
+  });
 }
 
 export async function extractImageContentFromSource(
