@@ -1,3 +1,4 @@
+import { computeNextRunAtMs } from "../schedule.js";
 import type { CronJob, CronJobCreate, CronJobPatch } from "../types.js";
 import {
   applyJobPatch,
@@ -405,6 +406,25 @@ export async function run(state: CronServiceState, id: string, mode?: "due" | "f
       startedAt,
       endedAt,
     });
+
+    // For "every" interval jobs, manual runs must not shift the schedule
+    // cadence.  applyJobResult computes nextRunAtMs via computeJobNextRunAtMs
+    // which prefers lastRunAtMs-based cadence — correct for timer-triggered
+    // runs but causes schedule drift when lastRunAtMs is set to the manual
+    // execution time rather than a scheduled slot.  Recompute using the pure
+    // anchor-based schedule so the original cadence is preserved (#33940).
+    if (!shouldDelete && job.enabled && job.schedule.kind === "every") {
+      const anchorNext = computeNextRunAtMs(job.schedule, endedAt);
+      if (typeof anchorNext === "number" && Number.isFinite(anchorNext)) {
+        // For errored runs, preserve any backoff delay calculated by applyJobResult
+        // to avoid rapid retries on short-interval jobs with consecutive failures.
+        const currentNext = job.state.nextRunAtMs;
+        job.state.nextRunAtMs =
+          coreResult.status === "error" && typeof currentNext === "number"
+            ? Math.max(anchorNext, currentNext)
+            : anchorNext;
+      }
+    }
 
     emit(state, {
       jobId: job.id,
