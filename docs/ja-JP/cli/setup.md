@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: "docs/cli/setup.md"
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 7f3fc8b246924edf48501785be2c0d356bd31bfbb133e75a139a5ee41dbf57f4
+  source_path: cli/setup.md
   workflow: 15
 summary: "`openclaw setup` のCLIリファレンス（設定とワークスペースの初期化）"
 read_when:
