@@ -485,6 +485,31 @@ export const dispatchTelegramMessage = async ({
     },
   });
 
+  // Buffer reasoning text so it can be sent before the first block/final reply.
+  let reasoningBuffer = "";
+  let reasoningFlushed = false;
+  const flushReasoning = async () => {
+    if (reasoningFlushed || !reasoningBuffer) {
+      return;
+    }
+    reasoningFlushed = true;
+    await deliverReplies({
+      replies: [{ text: reasoningBuffer }],
+      chatId: String(chatId),
+      token: opts.token,
+      runtime,
+      bot,
+      mediaLocalRoots,
+      replyToMode,
+      textLimit,
+      thread: threadSpec,
+      tableMode,
+      chunkMode,
+      linkPreview: telegramCfg.linkPreview,
+      replyQuoteText,
+    });
+  };
+
   let queuedFinal = false;
 
   if (statusReactionController) {
@@ -511,6 +536,9 @@ export const dispatchTelegramMessage = async ({
         ...prefixOptions,
         typingCallbacks,
         deliver: async (payload, info) => {
+          // Flush buffered reasoning before the first block or final reply,
+          // so thinking content appears before the main text in Telegram.
+          await flushReasoning();
           if (info.kind === "final") {
             // Assistant callbacks are fire-and-forget; ensure queued boundary
             // rotations/partials are applied before final delivery mapping.
@@ -673,6 +701,11 @@ export const dispatchTelegramMessage = async ({
               await statusReactionController.setTool(payload.name);
             }
           : undefined,
+        onReasoningStream: (payload) => {
+          if (payload.text) {
+            reasoningBuffer = payload.text;
+          }
+        },
         onModelSelected,
       },
     }));
