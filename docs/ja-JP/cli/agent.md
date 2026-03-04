@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: docs/cli/agent.md
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: dcf12fb94e207c68645f58235792596d65afecf8216b8f9ab3acb01e03b50a33
+  source_path: cli/agent.md
   workflow: 15
 summary: "`openclaw agent`（Gateway経由でエージェントターンを1回実行する）のCLIリファレンス"
 read_when:
