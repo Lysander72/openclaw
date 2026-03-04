@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: "docs/cli/clawbot.md"
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 1db82065ecb0107d1ab1a2c6ddaee9df1dd02b983ca1f759974c9d73f0ee3bde
+  source_path: cli/clawbot.md
   workflow: 15
 summary: "`openclaw clawbot`（レガシーエイリアス名前空間）のCLIリファレンス"
 read_when:
