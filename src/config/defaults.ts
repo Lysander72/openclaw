@@ -446,7 +446,8 @@ export function applyContextPruningDefaults(cfg: OpenClawConfig): OpenClawConfig
         parsed &&
         (parsed.provider === "anthropic" ||
           (parsed.provider === "amazon-bedrock" &&
-            parsed.model.toLowerCase().includes("anthropic.claude"))),
+            parsed.model.toLowerCase().includes("anthropic.claude")) ||
+          (parsed.provider === "litellm" && parsed.model.toLowerCase().startsWith("claude-"))),
       );
 
     for (const [key, entry] of Object.entries(nextModels)) {
