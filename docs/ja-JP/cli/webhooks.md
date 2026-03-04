@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: docs/cli/webhooks.md
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 785ec62afe6631b340ce4a4541ceb34cd6b97704cf7a9889762cb4c1f29a5ca0
+  source_path: cli/webhooks.md
   workflow: 15
 summary: "`openclaw webhooks`（Webhookヘルパー + Gmail Pub/Sub）のCLIリファレンス"
 read_when:
