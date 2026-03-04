@@ -8,7 +8,9 @@ const sendMediaFeishuMock = vi.hoisted(() => vi.fn());
 const createFeishuClientMock = vi.hoisted(() => vi.fn());
 const resolveReceiveIdTypeMock = vi.hoisted(() => vi.fn());
 const createReplyDispatcherWithTypingMock = vi.hoisted(() => vi.fn());
-const addTypingIndicatorMock = vi.hoisted(() => vi.fn(async () => ({ messageId: "om_msg" })));
+const addTypingIndicatorMock = vi.hoisted(() =>
+  vi.fn(async () => ({ messageId: "om_msg", reactionId: "rc_typing_1" })),
+);
 const removeTypingIndicatorMock = vi.hoisted(() => vi.fn(async () => {}));
 const streamingInstances = vi.hoisted(() => [] as any[]);
 
@@ -167,6 +169,28 @@ describe("createFeishuReplyDispatcher streaming behavior", () => {
         messageId: "om_parent",
       }),
     );
+  });
+
+  it("refreshes typing indicator on keepalive by removing then re-adding", async () => {
+    createFeishuReplyDispatcher({
+      cfg: {} as never,
+      agentId: "agent",
+      runtime: {} as never,
+      chatId: "oc_chat",
+      replyToMessageId: "om_parent",
+      messageCreateTimeMs: Date.now() - 30_000,
+    });
+
+    const options = createReplyDispatcherWithTypingMock.mock.calls[0]?.[0];
+    // First call: initial add
+    await options.onReplyStart?.();
+    expect(addTypingIndicatorMock).toHaveBeenCalledTimes(1);
+    expect(removeTypingIndicatorMock).not.toHaveBeenCalled();
+
+    // Second call (keepalive): should remove then re-add
+    await options.onReplyStart?.();
+    expect(removeTypingIndicatorMock).toHaveBeenCalledTimes(1);
+    expect(addTypingIndicatorMock).toHaveBeenCalledTimes(2);
   });
 
   it("keeps auto mode plain text on non-streaming send path", async () => {

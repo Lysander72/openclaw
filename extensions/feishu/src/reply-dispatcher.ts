@@ -94,11 +94,20 @@ export function createFeishuReplyDispatcher(params: CreateFeishuReplyDispatcherP
       ) {
         return;
       }
-      // Feishu reactions persist until explicitly removed, so skip keepalive
-      // re-adds when a reaction already exists. Re-adding the same emoji
-      // triggers a new push notification for every call (#28660).
+      // Feishu reactions persist until explicitly removed, so the initial add
+      // is sufficient. However, the Feishu client stops displaying the typing
+      // animation after a short period even though the reaction remains. To
+      // keep the indicator visible during long inference runs we must remove
+      // and re-add the reaction instead of calling addReaction again (which
+      // would trigger a duplicate push notification per #28660).
       if (typingState?.reactionId) {
-        return;
+        await removeTypingIndicator({
+          cfg,
+          state: typingState,
+          accountId,
+          runtime: params.runtime,
+        });
+        typingState = null;
       }
       typingState = await addTypingIndicator({
         cfg,
