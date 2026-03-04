@@ -316,7 +316,7 @@ export const dingtalkPlugin = {
    */
   directory: {
     self: async () => null,
-    listPeers: async (params: {
+    const groupPolicy = dingtalkCfg?.groupPolicy ?? "open";
       cfg: PluginConfig;
       query?: string | null;
       limit?: number | null;
