@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: docs/cli/skills.md
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 7878442c88a27ec8033f3125c319e9a6a85a1c497a404a06112ad45185c261b0
+  source_path: cli/skills.md
   workflow: 15
 summary: "`openclaw skills`（list/info/check）とスキル適格性のCLIリファレンス"
 read_when:
