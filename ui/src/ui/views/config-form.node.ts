@@ -442,7 +442,7 @@ export function renderNode(params: {
     }
   }
 
-  // Enum - use segmented for small, dropdown for large
+  // Enum - use segmented for small (or forceSegmented), dropdown for large
   if (schema.enum) {
     const options = schema.enum;
     if (options.length <= 5) {
