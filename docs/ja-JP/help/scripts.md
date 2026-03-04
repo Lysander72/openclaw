@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: "docs/help/scripts.md"
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: efd220df28f20b338fbc4f5e6152c8abeade4b56f76496476e7e99928a8dedbe
+  source_path: help/scripts.md
   workflow: 15
 summary: "リポジトリスクリプト：目的、範囲、安全に関する注意事項"
 read_when:
