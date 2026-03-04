@@ -506,12 +506,12 @@ export async function runWithModelFallback<T>(params: {
     }
     const err = attemptRun.error;
     {
-      // Context overflow errors should be handled by the inner runner's
-      // compaction/retry logic, not by model fallback.  If one escapes as a
-      // throw, rethrow it immediately rather than trying a different model
-      // that may have a smaller context window and fail worse.
+      // Context overflow errors are normally handled by the inner runner's
+      // compaction/retry logic. However, when the model context is
+      // fundamentally too small, fallback to another model can recover.
+      // Only rethrow when no fallback candidates remain.
       const errMessage = err instanceof Error ? err.message : String(err);
-      if (isLikelyContextOverflowError(errMessage)) {
+      if (isLikelyContextOverflowError(errMessage) && i === candidates.length - 1) {
         throw err;
       }
       const normalized =
