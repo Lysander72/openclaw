@@ -10,7 +10,6 @@ import { listEnabledDiscordAccounts } from "../../../../discord/accounts.js";
 import { resolveDiscordChannelId } from "../../../../discord/targets.js";
 import type { ChannelMessageActionContext } from "../../types.js";
 import { resolveReactionMessageId } from "../reaction-message-id.js";
-import { listTokenSourcedAccounts } from "../shared.js";
 import { tryHandleDiscordMessageActionGuildAdmin } from "./handle-action.guild-admin.js";
 
 const providerId = "discord";
@@ -285,8 +284,8 @@ export async function handleDiscordMessageAction(
   if (action === "self-profile") {
     const effectiveAccountId = accountId;
     if (!effectiveAccountId) {
-      const tokenBackedAccounts = listTokenSourcedAccounts(listEnabledDiscordAccounts(cfg));
-      if (tokenBackedAccounts.length > 1) {
+      const enabledAccounts = listEnabledDiscordAccounts(cfg);
+      if (enabledAccounts.length > 1) {
         throw new Error(
           "accountId required for Discord self-profile updates when multiple Discord accounts are enabled.",
         );

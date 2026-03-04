@@ -474,6 +474,30 @@ describe("handleDiscordMessageAction", () => {
     expect(handleDiscordAction).not.toHaveBeenCalled();
   });
 
+  it("requires accountId for self-profile when multiple accounts are enabled even if only one has token", async () => {
+    await expect(
+      handleDiscordMessageAction({
+        action: "self-profile",
+        params: {
+          guildId: "guild-1",
+          nickname: "Bot",
+        },
+        cfg: {
+          channels: {
+            discord: {
+              accounts: {
+                alpha: { token: "a" },
+                beta: {},
+              },
+            },
+          },
+        } as OpenClawConfig,
+      }),
+    ).rejects.toThrow(/accountId required/i);
+
+    expect(handleDiscordAction).not.toHaveBeenCalled();
+  });
+
   it("uses trusted requesterSenderId for moderation and ignores params senderUserId", async () => {
     await handleDiscordMessageAction({
       action: "timeout",
