@@ -272,8 +272,10 @@ export function parseDingtalkMessage(raw: DingtalkRawMessage): DingtalkMessageCo
   // 检查是�?@提及了机器人
   const mentionedBot = resolveMentionedBot(raw);
 
-  // 使用 Stream 消息 ID（如果可用），确保去重稳�?
-  const messageId = raw.streamMessageId ?? `${raw.conversationId}_${Date.now()}`;
+  // 使用 Stream 消息 ID（如果可用），确保去重稳定
+  const ts = Date.now();
+  const fallbackId = `${raw.conversationId}_${ts}`;
+  const messageId = raw.streamMessageId ?? fallbackId;
 
   const senderId = raw.senderStaffId ?? raw.senderUserId ?? raw.senderUserid ?? raw.senderId;
 
@@ -1744,7 +1746,9 @@ export async function handleDingtalkMessage(params: {
       const activeCard = contextManager.getActiveJarvisCard(sessionKey);
       if (activeCard && !activeCard.isCardFinished()) {
         const taskQueue = getGlobalTaskQueue(asyncModeConfig, logger);
-        const appendTaskId = `append_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const appendTs = Date.now();
+        const appendRnd = Math.random().toString(36).slice(2, 6);
+        const appendTaskId = `append_${appendTs}_${appendRnd}`;
 
         await activeCard.appendTask({
           taskId: appendTaskId,

@@ -234,9 +234,13 @@ export class TaskContextManager {
   ): TaskHistoryItem {
     const session = this.getOrCreateSession(sessionId, userId);
 
+    const taskIdSuffix = (() => {
+      const ts = Date.now();
+      const rnd = Math.random().toString(36).slice(2, 8);
+      return `${ts}_${rnd}`;
+    })();
     const historyItem: TaskHistoryItem = {
-      taskId:
-        "id" in task ? task.id : `subtask_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      taskId: "id" in task ? task.id : `subtask_${taskIdSuffix}`,
       type: task.type,
       description: task.description,
       userId,

@@ -1245,8 +1245,11 @@ export async function downloadDingTalkFile(
 
     // Step 5: Save to tmpdir with correct extension
     const extension = resolveExtension(contentType, fileName);
-    const tempFileName = `dingtalk-file-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${extension}`;
-    const tempFilePath = path.join(os.tmpdir(), tempFileName);
+    const ts = Date.now();
+    const rnd = Math.random().toString(36).slice(2, 8);
+    const tempFileName = `dingtalk-file-${ts}-${rnd}${extension}`;
+    const tmpDir = os.tmpdir();
+    const tempFilePath = path.join(tmpDir, tempFileName);
 
     await fsPromises.writeFile(tempFilePath, buffer);
 

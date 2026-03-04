@@ -100,7 +100,7 @@ export const dingtalkPlugin = {
    * Requirements: 1.3
    */
   capabilities: {
-    chatTypes: ["direct", "channel"] as const,
+    chatTypes: ["direct", "channel"],
     media: true,
     reactions: false,
     threads: false,

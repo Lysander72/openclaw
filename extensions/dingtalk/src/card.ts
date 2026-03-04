@@ -92,7 +92,9 @@ export async function createAICard(params: CreateAICardParams): Promise<AICardIn
   try {
     // Get Access Token
     const accessToken = await getAccessToken(cfg.clientId, cfg.clientSecret);
-    const cardInstanceId = `card_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const timestamp = Date.now();
+    const randomPart = Math.random().toString(36).slice(2, 10);
+    const cardInstanceId = `card_${timestamp}_${randomPart}`;
 
     log?.(`[AICard] Creating card instance: ${cardInstanceId}`);
 
@@ -306,7 +308,11 @@ export async function streamAICard(
   const processedContent = preprocessDingtalkMarkdown(content);
   const streamBody = {
     outTrackId: card.cardInstanceId,
-    guid: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    guid: (() => {
+      const ts = Date.now();
+      const rnd = Math.random().toString(36).slice(2, 8);
+      return `${ts}_${rnd}`;
+    })(),
     key: "msgContent",
     content: processedContent,
     isFull: true,

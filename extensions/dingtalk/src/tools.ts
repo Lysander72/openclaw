@@ -903,9 +903,12 @@ function registerCoolAppTool(api: OpenClawPluginApi, dingtalkCfg: DingtalkConfig
               if (!coolAppParams.card_template_id) {
                 return json({ error: "card_template_id is required for create_topbox" });
               }
-              const outTrackId =
-                coolAppParams.out_track_id ??
-                `topbox_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+              const outTrackId = (() => {
+                if (coolAppParams.out_track_id) return coolAppParams.out_track_id;
+                const ts = Date.now();
+                const rnd = Math.random().toString(36).slice(2, 10);
+                return `topbox_${ts}_${rnd}`;
+              })();
 
               let cardData: { cardParamMap: Record<string, string> } | undefined;
               if (coolAppParams.card_data) {
