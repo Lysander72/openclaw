@@ -5,7 +5,11 @@ read_when:
   - ブラウザを起動せずにURLを表示したいとき
 title: "dashboard"
 x-i18n:
-  source_path: "docs/cli/dashboard.md"
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 242a3b35ea43149be12ee2b8f2bc81b6dc24cea546a15f422dcfd0cf2e7724db
+  source_path: cli/dashboard.md
   workflow: 15
 ---
 
