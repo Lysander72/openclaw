@@ -1,6 +1,10 @@
 ---
 x-i18n:
-  source_path: "docs/cli/logs.md"
+  generated_at: "2026-03-04T06:16:36Z"
+  model: claude-opus-4-6
+  provider: anthropic
+  source_hash: 81be02b6f8acad32ccf2d280827c7188a3c2f6bba0de5cbfa39fcc0bee3129cd
+  source_path: cli/logs.md
   workflow: 15
 summary: "`openclaw logs` のCLIリファレンス（RPC経由でGatewayログをtail）"
 read_when:
